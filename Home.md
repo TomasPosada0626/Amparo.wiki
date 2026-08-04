@@ -45,16 +45,6 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 
 ---
 
-# Navegación
-
-- [M1 - Preparación del Fine-Tuning](M1)
-- [M2 - Evaluación del Modelo](M2)
-- [M3 - Sistema RAG](M3)
-- [M4 - Integración de Componentes Inteligentes](M4)
-- [M5 - Resultados y Conclusiones](M5)
-
----
-
 # Documentación del Proyecto
 
 | Milestone | Descripción |
