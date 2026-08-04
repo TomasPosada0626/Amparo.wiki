@@ -2,28 +2,26 @@
 
 ## Descripción
 
-**Amparo** es un asistente jurídico basado en Inteligencia Artificial diseñado para proporcionar respuestas fundamentadas sobre el derecho colombiano mediante el uso de modelos de lenguaje especializados, técnicas de Fine-Tuning, Retrieval-Augmented Generation (RAG) y herramientas de recuperación de información.
+**Amparo** es un asistente jurídico basado en Inteligencia Artificial desarrollado para el dominio del derecho colombiano. El proyecto tiene como objetivo especializar un modelo de lenguaje mediante técnicas de Fine-Tuning y Retrieval-Augmented Generation (RAG), integrando herramientas de recuperación de información y metodologías de evaluación reproducibles para mejorar la calidad, precisión y fundamentación de las respuestas generadas.
 
-El proyecto sigue una metodología incremental, donde cada fase documenta el proceso de diseño, implementación y evaluación del sistema, garantizando la reproducibilidad de los experimentos y la trazabilidad de las decisiones técnicas.
-
-La documentación de esta wiki reúne toda la evidencia del desarrollo, desde la selección del modelo base hasta la evaluación final del sistema, siguiendo las mejores prácticas de ingeniería de software e inteligencia artificial aplicada.
+La documentación de esta wiki reúne todas las fases del desarrollo del proyecto, desde la selección del modelo base y la construcción del conjunto de datos hasta la evaluación del sistema, la integración de componentes inteligentes y la consolidación de los resultados finales.
 
 ---
 
 # Objetivo General
 
-Diseñar, desarrollar y evaluar un asistente jurídico inteligente para el dominio legal colombiano mediante la especialización de modelos de lenguaje y la integración de técnicas modernas de recuperación de información y evaluación de sistemas basados en IA.
+Diseñar, desarrollar y evaluar un asistente jurídico inteligente para el dominio legal colombiano mediante la especialización de modelos de lenguaje y la integración de técnicas modernas de recuperación de información, siguiendo principios de reproducibilidad, trazabilidad y buenas prácticas de ingeniería de software.
 
 ---
 
 # Arquitectura General
 
-La arquitectura del proyecto evoluciona a lo largo de los diferentes hitos del desarrollo. En términos generales, el sistema está compuesto por los siguientes módulos:
+El sistema está compuesto por varios módulos que evolucionan durante el desarrollo del proyecto.
 
-- Modelo base de lenguaje (LLM)
+- Modelo de Lenguaje (LLM)
 - Fine-Tuning mediante LoRA
 - Base de conocimiento jurídica
-- Sistema RAG
+- Sistema Retrieval-Augmented Generation (RAG)
 - Herramientas externas (Tool Use)
 - Módulo de evaluación
 - Interfaz de usuario
@@ -37,27 +35,35 @@ La arquitectura del proyecto evoluciona a lo largo de los diferentes hitos del d
 | Categoría | Tecnologías |
 |-----------|-------------|
 | Lenguaje | Python |
-| Framework de IA | PyTorch, Hugging Face Transformers |
+| Frameworks de IA | PyTorch, Hugging Face Transformers |
 | Fine-Tuning | PEFT, LoRA, TRL |
 | Backend | FastAPI |
-| Base de datos | PostgreSQL |
-| Recuperación | FAISS / pgvector *(por definir)* |
+| Base de Datos | PostgreSQL |
+| Recuperación de Información | FAISS / pgvector *(por definir)* |
 | Contenedores | Docker |
-| Control de versiones | Git, GitHub |
+| Control de Versiones | Git, GitHub |
+
+---
+
+# Navegación
+
+- [M1 - Preparación del Fine-Tuning](M1)
+- [M2 - Evaluación del Modelo](M2)
+- [M3 - Sistema RAG](M3)
+- [M4 - Integración de Componentes Inteligentes](M4)
+- [M5 - Resultados y Conclusiones](M5)
 
 ---
 
 # Documentación del Proyecto
 
-La documentación se encuentra organizada por hitos del proyecto.
-
 | Milestone | Descripción |
 |-----------|-------------|
-| **M1 - Preparación del Fine-Tuning** | Selección y justificación del modelo base, construcción del dataset, entrenamiento inicial y establecimiento del baseline. |
-| **M2 - Evaluación del Modelo** | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, mitigación de sesgos y análisis del desempeño. |
-| **M3 - Sistema RAG** | Construcción del corpus jurídico, implementación del pipeline de recuperación, técnicas avanzadas de retrieval, tool use y evaluación mediante RAGAS. |
-| **M4 - Integración de Componentes Inteligentes** | Integración de componentes inteligentes dentro del sistema, justificación de la arquitectura seleccionada y evaluación de su impacto. |
-| **M5 - Entrega Final** | Documentación final del proyecto, resultados consolidados, conclusiones, limitaciones y trabajo futuro. |
+| **[M1 - Preparación del Fine-Tuning](M1)** | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
+| **[M2 - Evaluación del Modelo](M2)** | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
+| **[M3 - Sistema RAG](M3)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation, técnicas avanzadas de recuperación, integración de herramientas externas y evaluación mediante RAGAS. |
+| **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
+| **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
 
 ---
 
@@ -66,7 +72,10 @@ La documentación se encuentra organizada por hitos del proyecto.
 | Fase | Estado |
 |------|--------|
 | Planeación | En desarrollo |
-| Investigación | En desarrollo |
-| Implementación | Pendiente |
+| Selección del modelo base | Pendiente |
+| Construcción del dataset | Pendiente |
+| Fine-Tuning | Pendiente |
 | Evaluación | Pendiente |
-| Documentación | En desarrollo |
+| Implementación del sistema RAG | Pendiente |
+| Integración de componentes inteligentes | Pendiente |
+| Documentación final | Pendiente |
