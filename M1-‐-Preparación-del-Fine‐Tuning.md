@@ -1,5 +1,3 @@
-# M1 - Preparación del Fine-Tuning
-
 ## Introducción
 
 El objetivo de esta primera fase es establecer los fundamentos necesarios para el proceso de especialización del modelo de lenguaje que utilizará **Amparo**. Durante esta etapa se selecciona y justifica el modelo base, se construye y documenta el conjunto de datos, se define la estrategia de Fine-Tuning mediante LoRA y se establece una línea base (Baseline) que permitirá comparar objetivamente el desempeño del modelo antes y después del entrenamiento.
