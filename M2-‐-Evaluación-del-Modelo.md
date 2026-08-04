@@ -1,5 +1,3 @@
-# M2 - Evaluación del Modelo
-
 ## Introducción
 
 El objetivo de esta fase es diseñar e implementar un proceso de evaluación reproducible que permita medir objetivamente el desempeño del modelo especializado desarrollado en la fase anterior. Para ello, se implementará un *evaluation harness* que integrará métricas automáticas, evaluación mediante un modelo de lenguaje (*LLM-as-a-Judge*) y métricas específicas del dominio jurídico.
