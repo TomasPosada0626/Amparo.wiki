@@ -1,118 +1,72 @@
-Welcome to the Amparo wiki!
 # Amparo
 
 ## Descripción
 
-Amparo es un asistente jurídico basado en Inteligencia Artificial desarrollado como un proyecto de especialización de modelos de lenguaje mediante Fine-Tuning con LoRA. Su propósito es mejorar el desempeño de un modelo base en tareas de comprensión, razonamiento y generación de respuestas dentro del dominio jurídico, proporcionando respuestas fundamentadas en información legal estructurada y evaluadas mediante métricas reproducibles.
+**Amparo** es un asistente jurídico basado en Inteligencia Artificial diseñado para proporcionar respuestas fundamentadas sobre el derecho colombiano mediante el uso de modelos de lenguaje especializados, técnicas de Fine-Tuning, Retrieval-Augmented Generation (RAG) y herramientas de recuperación de información.
 
-El proyecto comprende todas las etapas del ciclo de desarrollo de un modelo especializado: selección y justificación del modelo base, construcción y documentación del conjunto de datos, entrenamiento mediante técnicas de adaptación eficiente de parámetros (LoRA), evaluación comparativa frente al modelo original y análisis de resultados. Todo el proceso se desarrolla bajo principios de reproducibilidad, trazabilidad y documentación técnica.
+El proyecto sigue una metodología incremental, donde cada fase documenta el proceso de diseño, implementación y evaluación del sistema, garantizando la reproducibilidad de los experimentos y la trazabilidad de las decisiones técnicas.
 
----
-
-# Objetivos
-
-## Objetivo General
-
-Especializar un modelo de lenguaje para el dominio jurídico mediante Fine-Tuning con LoRA, evaluando su desempeño frente al modelo base utilizando métricas cuantitativas y análisis cualitativo.
-
-## Objetivos Específicos
-
-- Seleccionar un modelo base adecuado para el dominio jurídico.
-- Justificar técnicamente la elección del modelo considerando tamaño, licencia, idioma, arquitectura y tokenización.
-- Construir un conjunto de datos documentado y reproducible.
-- Implementar el proceso de Fine-Tuning utilizando LoRA.
-- Evaluar el rendimiento del modelo antes y después del entrenamiento.
-- Documentar el proceso completo para garantizar su reproducibilidad.
+La documentación de esta wiki reúne toda la evidencia del desarrollo, desde la selección del modelo base hasta la evaluación final del sistema, siguiendo las mejores prácticas de ingeniería de software e inteligencia artificial aplicada.
 
 ---
 
-# Selección del Modelo Base
+# Objetivo General
 
-La selección del modelo se realizará con base en los siguientes criterios:
-
-- Arquitectura del modelo.
-- Número de parámetros.
-- Licencia de uso.
-- Soporte para español.
-- Calidad del tokenizador.
-- Requerimientos computacionales.
-- Desempeño reportado en tareas de instrucción.
-- Compatibilidad con LoRA y el ecosistema Hugging Face.
-
-La decisión final estará respaldada por evidencia técnica y bibliográfica.
+Diseñar, desarrollar y evaluar un asistente jurídico inteligente para el dominio legal colombiano mediante la especialización de modelos de lenguaje y la integración de técnicas modernas de recuperación de información y evaluación de sistemas basados en IA.
 
 ---
 
-# Dataset
+# Arquitectura General
 
-El conjunto de datos será construido específicamente para el dominio jurídico y contará con documentación completa que incluirá:
+La arquitectura del proyecto evoluciona a lo largo de los diferentes hitos del desarrollo. En términos generales, el sistema está compuesto por los siguientes módulos:
 
-- Origen de los datos.
-- Licencia de uso.
-- Tamaño del dataset.
-- Criterios de inclusión.
-- Criterios de exclusión.
-- Proceso de limpieza.
-- Limitaciones conocidas.
-- División reproducible en entrenamiento, validación y prueba.
+- Modelo base de lenguaje (LLM)
+- Fine-Tuning mediante LoRA
+- Base de conocimiento jurídica
+- Sistema RAG
+- Herramientas externas (Tool Use)
+- Módulo de evaluación
+- Interfaz de usuario
 
----
-
-# Fine-Tuning
-
-El entrenamiento se realizará mediante LoRA (Low-Rank Adaptation) utilizando el ecosistema de Hugging Face.
-
-Durante el proceso se documentarán los siguientes aspectos:
-
-- Hiperparámetros utilizados.
-- Configuración del entrenamiento.
-- Tiempo de ejecución.
-- Recursos computacionales.
-- Versiones de dependencias.
-- Procedimiento de reproducibilidad.
-
----
-
-# Evaluación
-
-El modelo ajustado será comparado con el modelo base mediante una línea base (Baseline) utilizando métricas objetivas y evaluación cualitativa.
-
-El reporte incluirá:
-
-- Métricas de entrenamiento.
-- Comparación entre modelos.
-- Casos donde el modelo mejora.
-- Casos donde el modelo no presenta mejoras.
-- Análisis de fortalezas y limitaciones.
+> **Nota:** El diagrama de arquitectura será incorporado una vez finalice el diseño del sistema.
 
 ---
 
 # Tecnologías
 
-- Python
-- PyTorch
-- Hugging Face Transformers
-- PEFT
-- TRL
-- LoRA
-- FastAPI
-- Pandas
-- Scikit-learn
-- PostgreSQL
-- Docker
-- Git
-- GitHub
+| Categoría | Tecnologías |
+|-----------|-------------|
+| Lenguaje | Python |
+| Framework de IA | PyTorch, Hugging Face Transformers |
+| Fine-Tuning | PEFT, LoRA, TRL |
+| Backend | FastAPI |
+| Base de datos | PostgreSQL |
+| Recuperación | FAISS / pgvector *(por definir)* |
+| Contenedores | Docker |
+| Control de versiones | Git, GitHub |
+
+---
+
+# Documentación del Proyecto
+
+La documentación se encuentra organizada por hitos del proyecto.
+
+| Milestone | Descripción |
+|-----------|-------------|
+| **M1 - Preparación del Fine-Tuning** | Selección y justificación del modelo base, construcción del dataset, entrenamiento inicial y establecimiento del baseline. |
+| **M2 - Evaluación del Modelo** | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, mitigación de sesgos y análisis del desempeño. |
+| **M3 - Sistema RAG** | Construcción del corpus jurídico, implementación del pipeline de recuperación, técnicas avanzadas de retrieval, tool use y evaluación mediante RAGAS. |
+| **M4 - Integración de Componentes Inteligentes** | Integración de componentes inteligentes dentro del sistema, justificación de la arquitectura seleccionada y evaluación de su impacto. |
+| **M5 - Entrega Final** | Documentación final del proyecto, resultados consolidados, conclusiones, limitaciones y trabajo futuro. |
 
 ---
 
 # Estado del Proyecto
 
-| Actividad | Estado |
-|------------|---------|
-| Selección del modelo base | En desarrollo |
-| Construcción del dataset | Pendiente |
-| Fine-Tuning con LoRA | Pendiente |
+| Fase | Estado |
+|------|--------|
+| Planeación | En desarrollo |
+| Investigación | En desarrollo |
+| Implementación | Pendiente |
 | Evaluación | Pendiente |
 | Documentación | En desarrollo |
-
----
