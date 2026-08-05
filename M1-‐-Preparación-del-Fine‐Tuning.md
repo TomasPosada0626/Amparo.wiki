@@ -29,13 +29,53 @@ Preparar el proceso de Fine-Tuning del modelo de lenguaje mediante la selección
 
 Documentación del proceso de selección del modelo de lenguaje que será especializado mediante Fine-Tuning.
 
-**Contenido esperado**
+### Modelos evaluados
 
-- Modelos evaluados.
-- Comparación técnica.
-- Justificación del modelo seleccionado.
-- Evidencia bibliográfica.
-- Compatibilidad con LoRA.
+Se evaluaron modelos open-weight de la franja de 7-8B de parámetros, por ser el rango que permite aplicar QLoRA de forma viable en el entorno de cómputo disponible para el proyecto (Google Colab, GPU única tipo T4 de 16GB en el plan gratuito, o A100 en Colab Pro/Pro+).
+
+| Modelo | Parámetros | Licencia | Contexto | Español / Multilingüe | Ecosistema LoRA/PEFT |
+|--------|-----------|----------|----------|------------------------|------------------------|
+| **Qwen2.5-7B-Instruct** | 7.61B | Apache 2.0 (totalmente permisiva) | 131K entrada / 8K generación | Entrenado en 18T tokens, 29+ idiomas incl. español; consistentemente fuerte en benchmarks multilingües | Soporte nativo en Hugging Face PEFT/TRL/Axolotl; arquitectura muy documentada |
+| Llama 3.1 8B Instruct | 8B | Licencia Meta (uso restringido, ej. tope de 700M usuarios activos mensuales) | 131K entrada / 131K generación | Buen soporte multilingüe, pero rinde por debajo de Qwen2.5-7B en MMLU-Pro, GPQA y HumanEval | Ecosistema enorme, el más documentado de los tres |
+| Salamandra-7B-Instruct (BSC) | 7B | Apache 2.0 | Menor que los anteriores | Preentrenado con sobre-muestreo x2 de español, catalán, gallego y euskera (7.8T tokens, 35 idiomas europeos) | Soporte PEFT estándar, pero comunidad y tooling mucho más pequeños; menos bataneado en producción |
+| Mistral-7B-Instruct-v0.3 (descartado en fase temprana) | 7.3B | Apache 2.0 | 32K | Multilingüe general, sin énfasis particular en español | Buen soporte PEFT |
+
+### Comparación técnica
+
+- **Rendimiento general:** Qwen2.5-7B-Instruct supera a Llama 3.1 8B Instruct en la mayoría de benchmarks públicos comparados (MMLU-Pro, GPQA, HumanEval), quedando Llama por delante solo en IFEval.
+- **Licencia:** Qwen2.5 y Salamandra usan Apache 2.0 (sin restricciones de uso, redistribución o escala de usuarios), mientras que Llama 3.1 usa una licencia propietaria de Meta con condiciones de uso comercial restringidas. Para un proyecto que simula un entorno de producción LegalTech, una licencia permisiva reduce el riesgo legal/de cumplimiento.
+- **Especialización en español:** Salamandra tiene la propuesta de valor más fuerte en español "de libro" (sobre-muestreo explícito, origen del BSC), pero está orientada a las lenguas cooficiales de España, no necesariamente a la variante y terminología jurídica latinoamericana/colombiana. Qwen2.5, al ser entrenado en un corpus masivo de 18T tokens con fuerte representación multilingüe, muestra en la práctica una competencia en español muy sólida y más *battle-tested* en tareas de instrucción y razonamiento.
+- **Viabilidad computacional en Colab:** un modelo de 7B en 4-bit (QLoRA vía `bitsandbytes`) ocupa aproximadamente 4-5GB de VRAM para los pesos congelados, dejando margen suficiente en una GPU T4 de 16GB para los adaptadores LoRA, activaciones y el optimizador. Esto hace viables tanto a Qwen2.5-7B como a Salamandra-7B y Llama 3.1 8B en el plan gratuito de Colab; ninguno de los tres queda descartado solo por restricciones de cómputo.
+- **Madurez del ecosistema:** Qwen2.5 tiene soporte de primera clase en Hugging Face `transformers`, `peft` y `trl` (el mismo stack ya declarado en la [Home](Home) de esta wiki), con abundante documentación y ejemplos de fine-tuning con LoRA/QLoRA, lo que reduce el riesgo de fricción técnica durante M1.
+
+### Justificación del modelo seleccionado
+
+Se selecciona **Qwen2.5-7B-Instruct** como modelo base para Amparo, por la combinación de:
+
+1. Licencia Apache 2.0, sin restricciones de uso que puedan comprometer el objetivo del proyecto de simular un entorno de producción LegalTech.
+2. Mejor desempeño general en benchmarks de razonamiento y seguimiento de instrucciones frente a Llama 3.1 8B, con tamaño de parámetros comparable.
+3. Soporte multilingüe robusto que incluye español con buena calidad, sin necesidad de depender de un modelo nicho con comunidad y tooling más limitados (caso Salamandra).
+4. Compatibilidad probada y ampliamente documentada con el stack de Fine-Tuning ya definido en el proyecto (PEFT, LoRA, TRL), lo que facilita la reproducibilidad exigida por la rúbrica.
+5. Tamaño (7.61B parámetros) compatible con QLoRA en el entorno de cómputo disponible (Google Colab, GPU T4/A100).
+
+**Alternativa documentada:** Salamandra-7B-Instruct queda registrado como alternativa a reconsiderar si, durante la construcción del dataset (sección 2), se observa que la terminología jurídica en español requiere una base con mayor especialización lingüística ibérica que la que ofrece Qwen2.5.
+
+### Evidencia bibliográfica
+
+- Qwen Team. *Qwen2.5 Technical Report*. arXiv:2412.15115. https://arxiv.org/pdf/2412.15115
+- [Qwen/Qwen2.5-7B-Instruct — Hugging Face model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)
+- [Llama 3.1 8B Instruct vs Qwen2.5 7B Instruct — comparación de benchmarks, llm-stats.com](https://llm-stats.com/models/compare/llama-3.1-8b-instruct-vs-qwen-2.5-7b-instruct)
+- [BSC-LT/salamandra-7b-instruct — Hugging Face model card](https://huggingface.co/BSC-LT/salamandra-7b-instruct)
+- [Evaluating Compact LLMs for Zero-Shot Iberian Language Tasks on End-User Devices. arXiv:2504.03312](https://arxiv.org/pdf/2504.03312)
+- [Meta Llama 3.1 — licencia de uso](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct)
+
+### Compatibilidad con LoRA
+
+- Qwen2.5 tiene soporte nativo en `peft` (Hugging Face) desde su lanzamiento; la arquitectura (decoder-only, GQA, RoPE, RMSNorm, SwiGLU) es plenamente compatible con los módulos objetivo estándar de LoRA.
+- Módulos objetivo recomendados para los adaptadores: `q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`.
+- Configuración inicial propuesta (a validar durante el entrenamiento): rank `r=16` (o `32` si se requiere mayor capacidad de adaptación), `lora_alpha=32`, `lora_dropout=0.05`.
+- Se usará QLoRA (cuantización de 4 bits vía `bitsandbytes`) para mantener el entrenamiento dentro de los límites de VRAM de Google Colab (T4 16GB en el plan gratuito; A100 40GB si se dispone de Colab Pro/Pro+).
+- **Supuesto a validar:** esta sección asume Google Colab como entorno de cómputo principal del proyecto. Si el entorno cambia (GPU local o cloud dedicado), esta decisión debe revisarse, aunque no se anticipan cambios en la elección del modelo base ya que Qwen2.5-7B es viable en un rango amplio de configuraciones de hardware.
 
 ---
 
