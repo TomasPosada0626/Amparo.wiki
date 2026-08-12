@@ -77,6 +77,27 @@ Se selecciona **Qwen2.5-7B-Instruct** como modelo base para Amparo, por la combi
 - Se usará QLoRA (cuantización de 4 bits vía `bitsandbytes`) para mantener el entrenamiento dentro de los límites de VRAM de Google Colab (T4 16GB en el plan gratuito; A100 40GB si se dispone de Colab Pro/Pro+).
 - **Supuesto a validar:** esta sección asume Google Colab como entorno de cómputo principal del proyecto. Si el entorno cambia (GPU local o cloud dedicado), esta decisión debe revisarse, aunque no se anticipan cambios en la elección del modelo base ya que Qwen2.5-7B es viable en un rango amplio de configuraciones de hardware.
 
+### Comparación cuantitativa (herramienta interna)
+
+Además de la comparación cualitativa (benchmarks públicos, documentación oficial) que sustenta la selección anterior, el proyecto incluye una herramienta interna (`tools/model_comparator/`, GUI de escritorio en Tkinter, se ejecuta con `python comparar_modelos.py`) para correr comparaciones empíricas de los candidatos sobre el propio dataset jurídico del proyecto (`private/dataset_legal_30_ejemplos.md`, otro dataset cargado en `.docx`/`.pdf`/`.md`, o una consulta manual). Corre 100% en local vía [Ollama](https://ollama.com), sin costo ni API keys, y mide por modelo: tiempo de respuesta, tokens/s, similitud léxica con la respuesta esperada (heurística, no sustituye una evaluación jurídica rigurosa) y costo (siempre $0 en el proveedor local).
+
+Modelos incluidos en esta comparación empírica (10 candidatos, ampliando los 4 de la comparación cualitativa inicial):
+
+| Modelo | Tag de Ollama | Rol en la comparación |
+|--------|---------------|------------------------|
+| Qwen2.5-7B-Instruct | `qwen2.5:7b` | Modelo seleccionado (ver justificación arriba) |
+| Llama 3.1 8B Instruct | `llama3.1:8b` | Candidato evaluado |
+| Mistral 7B Instruct v0.3 | `mistral:7b` | Candidato descartado en fase temprana |
+| Salamandra-7B-Instruct (BSC) | `hdnh2006/salamandra-7b-instruct` (GGUF comunitario) | Alternativa documentada, ahora ejecutable localmente |
+| Qwen2.5-14B-Instruct | `qwen2.5:14b` | Contraste de escala dentro de la misma familia |
+| Llama 3.2 3B Instruct | `llama3.2:3b` | Contraste de velocidad/tamaño |
+| Gemma 2 9B Instruct | `gemma2:9b` | Familia adicional para contraste |
+| Phi-3.5 Mini Instruct | `phi3.5` | Familia adicional para contraste |
+| DeepSeek-R1 Distill Qwen 7B | `deepseek-r1:7b` | Modelo de razonamiento (chain-of-thought) |
+| Aya Expanse 8B (Cohere) | `aya-expanse:8b` | Optimizado para multilingüismo, fuerte en español |
+
+Esta comparación empírica es complementaria: no reemplaza la justificación técnica de la sección anterior, Qwen2.5-7B-Instruct se mantiene como modelo seleccionado. Los resultados (tabla en vivo, métricas y conclusión exportable en `.md`/`.csv` bajo `artifacts/`) alimentan la sección 5 (Baseline) de este milestone.
+
 ---
 
 ## 2. Construcción del Dataset
