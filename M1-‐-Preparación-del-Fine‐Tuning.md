@@ -79,22 +79,28 @@ Se selecciona **Qwen2.5-7B-Instruct** como modelo base para Amparo, por la combi
 
 ### Comportamiento del tokenizador sobre el dominio
 
-Se analizó el tokenizador de **Qwen2.5-7B-Instruct** (vocabulario de 151,643 tokens) cargándolo directamente vía `AutoTokenizer.from_pretrained` (Hugging Face `transformers`, sin necesidad de descargar los pesos completos del modelo) sobre una muestra de 10 consultas reales del dataset, una por cada una de las 9 categorías núcleo del producto más una de las categorías de ampliación (`data/tokenizer_check_10.json`).
+Se analizó el tokenizador de **Qwen2.5-7B-Instruct** (vocabulario de 151,643 tokens) cargándolo directamente vía `AutoTokenizer.from_pretrained` (Hugging Face `transformers`, sin necesidad de descargar los pesos completos del modelo), sobre **el dataset completo (1320 ejemplos)**, tanto en la consulta sola como en el ejemplo completo formateado con `apply_chat_template` (system + user + assistant), es decir, exactamente como lo procesa el entrenamiento.
 
-| Métrica | Valor |
-|---|---|
-| Vocabulario del tokenizador | 151,643 tokens |
-| Promedio de tokens por consulta (muestra de 10) | 15.4 |
-| Ratio promedio tokens / palabra (español) | 1.59 |
+| Métrica | Solo la consulta | Ejemplo completo formateado |
+|---|---|---|
+| Promedio de tokens | 18.0 | 140.8 |
+| Mínimo | 8 | 117 |
+| Máximo | 34 | 183 |
+| Percentil 95 | — | 156 |
+| Percentil 99 | — | 164 |
 
-El ratio de ~1.6 tokens por palabra en español refleja que el tokenizador —entrenado mayoritariamente sobre inglés/chino con representación multilingüe adicional, no específicamente sobre español jurídico— no siempre tiene una subpalabra dedicada para el vocabulario del dominio. Ejemplos concretos observados en la muestra:
+**Validación de `MAX_SEQ_LENGTH`:** con el máximo observado en 183 tokens, **0 de los 1320 ejemplos (0.00%) supera el `MAX_SEQ_LENGTH=1024`** configurado para el entrenamiento — el valor elegido tiene margen de sobra, ningún ejemplo se trunca.
+
+El promedio de tokens por categoría es bastante uniforme (entre 132.7 y 150.9), sin categorías atípicas que distorsionen el entrenamiento por longitud.
+
+Como referencia de por qué el promedio de tokens es más alto que el número de palabras, un análisis puntual sobre una muestra de 10 consultas (una por categoría núcleo, `data/tokenizer_check_10.json`) dio un **ratio de ~1.59 tokens por palabra en español**, con ejemplos concretos de fragmentación de vocabulario jurídico:
 
 | Término | Fragmentación | Tokens |
 |---|---|---|
 | `conciliacion prejudicial` | `conc` + `ili` + `acion` + `Ġprejud` + `icial` | 5 |
 | `comparendo` | `compare` + `ndo` | 2 |
 
-Este comportamiento es esperable para un modelo multilingüe general y no descalifica al modelo (Qwen2.5 sigue siendo, en la práctica, competente en español según los benchmarks citados arriba), pero es información relevante de cara a M2: consultas largas en español consumen más tokens de contexto y de generación que en inglés, lo cual conviene tener en cuenta al dimensionar `max_length` en el entrenamiento y el presupuesto de tokens del futuro sistema RAG.
+Esto refleja que el tokenizador —entrenado mayoritariamente sobre inglés/chino con representación multilingüe adicional, no específicamente sobre español jurídico— no siempre tiene una subpalabra dedicada para el vocabulario del dominio. Es un comportamiento esperable para un modelo multilingüe general y no descalifica al modelo (Qwen2.5 sigue siendo, en la práctica, competente en español según los benchmarks citados arriba), pero es información relevante de cara al presupuesto de tokens del futuro sistema RAG en M3.
 
 ### Comparación cuantitativa (herramienta interna)
 
