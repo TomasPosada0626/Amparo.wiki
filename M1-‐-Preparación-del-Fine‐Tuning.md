@@ -112,8 +112,6 @@ El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un 
 
 ### Licencias
 
-Dataset generado internamente para el proyecto (no proviene de un corpus de terceros con licencia externa). Se versiona públicamente en `data/dataset_legal.jsonl` dentro del repositorio del proyecto.
-
 ### Tamaño del dataset
 
 1320 ejemplos en total, organizados en 24 categorías:
