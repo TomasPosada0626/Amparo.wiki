@@ -104,15 +104,47 @@ Esta comparación empírica es complementaria: no reemplaza la justificación t�
 
 Descripción del conjunto de datos utilizado para especializar el modelo.
 
-**Contenido esperado**
+### Origen de los datos
 
-- Origen de los datos.
-- Licencias.
-- Tamaño del dataset.
-- Criterios de inclusión.
-- Criterios de exclusión.
-- Proceso de limpieza.
-- Limitaciones conocidas.
+El dataset parte de una semilla de 30 ejemplos entrada-respuesta escritos a mano, cubriendo problemas legales cotidianos del público objetivo del producto (salud/EPS, despido, arriendo, reporte en centrales de riesgo, accidentes de tránsito, relaciones laborales, garantías de consumo, embargos, comparendos de tránsito). A partir de esa semilla, el conjunto se amplió con asistencia de un modelo de lenguaje (Claude), siguiendo el mismo formato, tono y principios definidos en el `SYSTEM_PROMPT` del producto — respuestas breves, fundamentadas y prudentes, sin inventar normas ni citar artículos específicos no verificables — hasta alcanzar 1320 ejemplos distribuidos en 24 categorías temáticas.
+
+El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un profesor de derecho** antes de su uso en el proceso de entrenamiento.
+
+### Licencias
+
+Dataset generado internamente para el proyecto (no proviene de un corpus de terceros con licencia externa). Se versiona públicamente en `data/dataset_legal.jsonl` dentro del repositorio del proyecto.
+
+### Tamaño del dataset
+
+1320 ejemplos en total, organizados en 24 categorías:
+
+| Grupo | Categorías | Ejemplos por categoría | Subtotal |
+|---|---|---|---|
+| Núcleo del producto (las 9 áreas declaradas en `PRODUCT.md`) | Salud/EPS, Despido, Arriendo, Reporte en centrales de riesgo, Accidentes de tránsito, Relaciones laborales, Garantías de consumo, Embargos, Comparendos de tránsito | ~61-63 | ~558 |
+| Ampliación (derecho general, fuera del foco estricto del producto pero útil para robustez del fine-tuning) | Educación/debido proceso, Derecho contractual general, Contratación estatal y facturación, Derecho de familia (alimentos), Acceso a información pública, Derecho ambiental sancionatorio, Propiedad y linderos, Pensiones y seguridad social, Derecho administrativo general, Propiedad intelectual (marcas), Préstamos informales y usura, Conciliación prejudicial, Licencias urbanísticas, Contratos empresariales (B2B), Procedimiento civil (recursos) | ~51 | ~762 |
+
+### Criterios de inclusión
+
+- Consultas en lenguaje natural, tal como las formularía una persona sin formación jurídica (registro coloquial, a veces informal o con urgencia).
+- Respuestas que identifican el mecanismo legal aplicable (tutela, derecho de petición, habeas data, conciliación, etc.) y la evidencia que debe reunir el usuario, en lugar de citar artículos o plazos exactos no verificados.
+- Diversidad real de sub-escenarios dentro de cada categoría (no variaciones superficiales de la misma pregunta).
+
+### Criterios de exclusión
+
+- Preguntas que solo podrían responderse citando normativa específica y verificada (número de artículo, plazo exacto en días) que no se pudiera confirmar contra una fuente autorizada — esto se dejó deliberadamente fuera para no enseñarle al modelo a inventar precisión que no tiene.
+- Escenarios casi duplicados dentro de una misma categoría.
+
+### Proceso de limpieza
+
+- Formato unificado a JSONL (`tools/dataset_to_jsonl.py`), un registro por línea con campos `id`, `category` y `messages` (system/user/assistant).
+- Validación programática de que cada línea es JSON válido y de que el conteo total y por categoría coincide con lo esperado antes de dar por cerrado cada lote.
+- Convención de texto sin tildes ni "ñ" (heredada de la semilla original de 30 ejemplos) aplicada de forma consistente en todo el dataset.
+
+### Limitaciones conocidas
+
+- Es un dataset mayormente sintético (generado con asistencia de IA a partir de la semilla original), no redactado artículo por artículo por un jurista desde cero; de ahí la importancia de la revisión y aval recibidos antes de usarlo.
+- Las respuestas son deliberadamente generales y prudentes en vez de citar normativa específica — esto limita la precisión jurídica que el modelo puede aprender a reproducir por sí solo. El conocimiento jurídico verificado y trazable a fuentes reales debe recaer en el componente RAG del producto (fuera del alcance de M1), no en lo memorizado durante el fine-tuning.
+- 15 de las 24 categorías (contratos B2B, propiedad intelectual, contratación estatal, procedimiento civil general, entre otras) exceden el público objetivo declarado del producto (personas naturales sin formación jurídica ni empresas) — se incluyeron para dar mayor volumen y variedad al ejercicio de fine-tuning, con el trade-off de alejarse parcialmente del foco de negocio original.
 
 ---
 
