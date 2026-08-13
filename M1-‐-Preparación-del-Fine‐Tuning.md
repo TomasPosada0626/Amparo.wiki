@@ -77,6 +77,25 @@ Se selecciona **Qwen2.5-7B-Instruct** como modelo base para Amparo, por la combi
 - Se usará QLoRA (cuantización de 4 bits vía `bitsandbytes`) para mantener el entrenamiento dentro de los límites de VRAM de Google Colab (T4 16GB en el plan gratuito; A100 40GB si se dispone de Colab Pro/Pro+).
 - **Supuesto a validar:** esta sección asume Google Colab como entorno de cómputo principal del proyecto. Si el entorno cambia (GPU local o cloud dedicado), esta decisión debe revisarse, aunque no se anticipan cambios en la elección del modelo base ya que Qwen2.5-7B es viable en un rango amplio de configuraciones de hardware.
 
+### Comportamiento del tokenizador sobre el dominio
+
+Se analizó el tokenizador de **Qwen2.5-7B-Instruct** (vocabulario de 151,643 tokens) cargándolo directamente vía `AutoTokenizer.from_pretrained` (Hugging Face `transformers`, sin necesidad de descargar los pesos completos del modelo) sobre una muestra de 10 consultas reales del dataset, una por cada una de las 9 categorías núcleo del producto más una de las categorías de ampliación (`data/tokenizer_check_10.json`).
+
+| Métrica | Valor |
+|---|---|
+| Vocabulario del tokenizador | 151,643 tokens |
+| Promedio de tokens por consulta (muestra de 10) | 15.4 |
+| Ratio promedio tokens / palabra (español) | 1.59 |
+
+El ratio de ~1.6 tokens por palabra en español refleja que el tokenizador —entrenado mayoritariamente sobre inglés/chino con representación multilingüe adicional, no específicamente sobre español jurídico— no siempre tiene una subpalabra dedicada para el vocabulario del dominio. Ejemplos concretos observados en la muestra:
+
+| Término | Fragmentación | Tokens |
+|---|---|---|
+| `conciliacion prejudicial` | `conc` + `ili` + `acion` + `Ġprejud` + `icial` | 5 |
+| `comparendo` | `compare` + `ndo` | 2 |
+
+Este comportamiento es esperable para un modelo multilingüe general y no descalifica al modelo (Qwen2.5 sigue siendo, en la práctica, competente en español según los benchmarks citados arriba), pero es información relevante de cara a M2: consultas largas en español consumen más tokens de contexto y de generación que en inglés, lo cual conviene tener en cuenta al dimensionar `max_length` en el entrenamiento y el presupuesto de tokens del futuro sistema RAG.
+
 ### Comparación cuantitativa (herramienta interna)
 
 Además de la comparación cualitativa (benchmarks públicos, documentación oficial) que sustenta la selección anterior, el proyecto incluye una herramienta interna (`tools/model_comparator/`, GUI de escritorio en Tkinter, se ejecuta con `python comparar_modelos.py`) para correr comparaciones empíricas de los candidatos sobre el propio dataset jurídico del proyecto (`private/dataset_legal_30_ejemplos.md`, otro dataset cargado en `.docx`/`.pdf`/`.md`, o una consulta manual). Corre 100% en local vía [Ollama](https://ollama.com), sin costo ni API keys, y mide por modelo: tiempo de respuesta, tokens/s, similitud léxica con la respuesta esperada (heurística, no sustituye una evaluación jurídica rigurosa) y costo (siempre $0 en el proveedor local).
@@ -111,6 +130,10 @@ El dataset parte de una semilla de 30 ejemplos entrada-respuesta escritos a mano
 El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un profesor de derecho** antes de su uso en el proceso de entrenamiento.
 
 ### Licencias
+
+- **Modelo base:** Qwen2.5-7B-Instruct, licencia Apache 2.0 (permisiva, sin restricciones de uso, redistribución o escala de usuarios).
+- **Dataset propio (`data/dataset_legal.jsonl`):** artefacto generado internamente para el proyecto; no incorpora corpus de terceros con licencia externa. Se versiona públicamente dentro del repositorio del proyecto (no está bajo `.gitignore`).
+- **Librerías del stack de Fine-Tuning** (`transformers`, `peft`, `trl`, `bitsandbytes`, `accelerate`, `datasets`): todas de código abierto bajo licencias permisivas (Apache 2.0 / MIT), compatibles con el uso académico y de producción del proyecto.
 
 ### Tamaño del dataset
 
@@ -148,17 +171,57 @@ El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un 
 
 ## 3. División del Dataset
 
-Descripción de la estrategia utilizada para dividir el conjunto de datos.
+El dataset se divide de forma **estratificada por categoría**: dentro de cada una de las 24 categorías se reserva el mismo porcentaje para validación, para que ninguna categoría quede sub- o sobre-representada en el conjunto de prueba (implementación en `colab/baseline_finetune.ipynb`, celda "Cargar y separar train / validación").
 
-**Contenido esperado**
+### Parámetros de división
 
-| Conjunto | Descripción |
-|----------|-------------|
-| Entrenamiento | Datos utilizados durante el Fine-Tuning. |
-| Validación | Datos utilizados para monitorear el entrenamiento. |
-| Prueba | Datos reservados para la evaluación final. |
+| Parámetro | Valor |
+|---|---|
+| Semilla aleatoria (`RANDOM_SEED`) | 42 |
+| Fracción de validación por categoría (`VAL_FRACTION`) | 15% |
+| Método | `random.shuffle` dentro de cada categoría + corte proporcional (`round(len(categoria) * 0.15)`, mínimo 1) |
 
-La división deberá ser completamente reproducible mediante una semilla fija.
+Al fijar la semilla, la división es **completamente reproducible**: cualquier persona que corra el notebook con el mismo `dataset_legal.jsonl` obtiene exactamente el mismo split. Esto se verificó reproduciendo la misma lógica localmente (fuera de Colab) y comparando los conteos.
+
+### Resultado de la división
+
+| Conjunto | Ejemplos | Descripción |
+|---|---|---|
+| Entrenamiento | 1119 | Usados durante el Fine-Tuning con LoRA (sección 4) |
+| Validación | 201 | **Nunca** se usan para entrenar; sirven tanto para el baseline (sección 5, antes de entrenar) como para la evaluación del modelo ya afinado (mismo conjunto, después de entrenar) |
+| **Total** | **1320** | |
+
+No se reserva un tercer conjunto de "prueba" separado de la validación: M1 usa el mismo conjunto de validación antes y después del fine-tuning precisamente para poder comparar baseline vs. resultado de forma controlada (ver sección 5). Un conjunto held-out adicional, completamente aislado, se reconsiderará en M2 si el harness de evaluación lo requiere.
+
+### Desglose por categoría (train / val)
+
+| Categoría | Train | Val | Total |
+|---|---:|---:|---:|
+| Acceso a información pública | 43 | 8 | 51 |
+| Accidentes de tránsito | 52 | 9 | 61 |
+| Arriendo | 52 | 9 | 61 |
+| Comparendos de tránsito | 52 | 9 | 61 |
+| Conciliación prejudicial | 43 | 8 | 51 |
+| Contratación estatal y facturación | 43 | 8 | 51 |
+| Contratos empresariales (B2B) | 43 | 8 | 51 |
+| Derecho administrativo general | 43 | 8 | 51 |
+| Derecho ambiental sancionatorio | 43 | 8 | 51 |
+| Derecho contractual general | 43 | 8 | 51 |
+| Derecho de familia - alimentos | 43 | 8 | 51 |
+| Despido | 53 | 9 | 62 |
+| Educación / debido proceso disciplinario | 43 | 8 | 51 |
+| Embargos | 52 | 9 | 61 |
+| Garantías de consumo | 54 | 9 | 63 |
+| Licencias urbanísticas | 43 | 8 | 51 |
+| Pensiones y seguridad social | 43 | 8 | 51 |
+| Préstamos informales y usura | 43 | 8 | 51 |
+| Procedimiento civil - recursos | 43 | 8 | 51 |
+| Propiedad intelectual - marcas | 43 | 8 | 51 |
+| Propiedad y linderos | 43 | 8 | 51 |
+| Relaciones laborales | 53 | 9 | 62 |
+| Reporte en centrales de riesgo | 52 | 9 | 61 |
+| Salud / EPS | 54 | 9 | 63 |
+| **Total** | **1119** | **201** | **1320** |
 
 ---
 
