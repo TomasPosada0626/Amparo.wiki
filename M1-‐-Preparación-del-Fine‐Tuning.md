@@ -102,9 +102,9 @@ Como referencia de por qué el promedio de tokens es más alto que el número de
 
 Esto refleja que el tokenizador —entrenado mayoritariamente sobre inglés/chino con representación multilingüe adicional, no específicamente sobre español jurídico— no siempre tiene una subpalabra dedicada para el vocabulario del dominio. Es un comportamiento esperable para un modelo multilingüe general y no descalifica al modelo (Qwen2.5 sigue siendo, en la práctica, competente en español según los benchmarks citados arriba), pero es información relevante de cara al presupuesto de tokens del futuro sistema RAG en M3.
 
-### Comparación cuantitativa (herramienta interna)
+### Comparación cuantitativa (herramienta interna, opcional)
 
-Además de la comparación cualitativa (benchmarks públicos, documentación oficial) que sustenta la selección anterior, el proyecto incluye una herramienta interna (`tools/model_comparator/`, GUI de escritorio en Tkinter, se ejecuta con `python comparar_modelos.py`) para correr comparaciones empíricas de los candidatos sobre el propio dataset jurídico del proyecto (`private/dataset_legal_30_ejemplos.md`, otro dataset cargado en `.docx`/`.pdf`/`.md`, o una consulta manual). Corre 100% en local vía [Ollama](https://ollama.com), sin costo ni API keys, y mide por modelo: tiempo de respuesta, tokens/s, similitud léxica con la respuesta esperada (heurística, no sustituye una evaluación jurídica rigurosa) y costo (siempre $0 en el proveedor local).
+Además de la comparación cualitativa (benchmarks públicos, documentación oficial) que sustenta la selección anterior, el proyecto incluye una herramienta interna (`tools/model_comparator/`, GUI de escritorio en Tkinter, se ejecuta con `python comparar_modelos.py`) para correr comparaciones empíricas de los candidatos sobre consultas del dataset jurídico del proyecto (`data/dataset_legal.jsonl`, un archivo `.docx`/`.pdf`/`.md` cargado por separado, o una consulta manual). Corre 100% en local vía [Ollama](https://ollama.com), sin costo ni API keys, y mide por modelo: tiempo de respuesta, tokens/s, similitud léxica con la respuesta esperada (heurística, no sustituye una evaluación jurídica rigurosa) y costo (siempre $0 en el proveedor local).
 
 Modelos incluidos en esta comparación empírica (10 candidatos, ampliando los 4 de la comparación cualitativa inicial):
 
@@ -121,7 +121,7 @@ Modelos incluidos en esta comparación empírica (10 candidatos, ampliando los 4
 | DeepSeek-R1 Distill Qwen 7B | `deepseek-r1:7b` | Modelo de razonamiento (chain-of-thought) |
 | Aya Expanse 8B (Cohere) | `aya-expanse:8b` | Optimizado para multilingüismo, fuerte en español |
 
-Esta comparación empírica es complementaria: no reemplaza la justificación técnica de la sección anterior, Qwen2.5-7B-Instruct se mantiene como modelo seleccionado. Los resultados (tabla en vivo, métricas y conclusión exportable en `.md`/`.csv` bajo `artifacts/`) alimentan la sección 5 (Baseline) de este milestone.
+**Nota de alcance:** esta comparación empírica local es una herramienta complementaria, disponible en el repositorio, pero **no se ejecutó** para esta entrega de M1 — correr 10 modelos de forma local sin GPU dedicada tiene un costo de tiempo alto que no se justificaba dado que la comparación cualitativa (benchmarks públicos, licencias, comportamiento del tokenizador, todo documentado arriba) ya sustenta la decisión con evidencia suficiente. El baseline real de la sección 5 de este milestone no sale de esta herramienta: se genera directamente con el modelo seleccionado (Qwen2.5-7B-Instruct) dentro del notebook `colab/baseline_finetune.ipynb`, sobre el conjunto de validación reservado en la sección 3.
 
 ---
 

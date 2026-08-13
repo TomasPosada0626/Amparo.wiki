@@ -61,11 +61,12 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 
 | Fase | Estado |
 |------|--------|
-| Planeación | En desarrollo |
-| Selección del modelo base | Pendiente |
-| Construcción del dataset | Pendiente |
-| Fine-Tuning | Pendiente |
-| Evaluación | Pendiente |
+| Planeación | Completada |
+| Selección del modelo base | Completada — Qwen2.5-7B-Instruct ([detalle en M1](M1)) |
+| Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1)) |
+| Fine-Tuning | En progreso |
+| Evaluación (Baseline M1) | En progreso |
+| Evaluación (M2) | Pendiente |
 | Implementación del sistema RAG | Pendiente |
 | Integración de componentes inteligentes | Pendiente |
 | Documentación final | Pendiente |
