@@ -235,13 +235,66 @@ No se reserva un tercer conjunto de "prueba" separado de la validación: M1 usa 
 
 Descripción de la metodología utilizada para especializar el modelo.
 
-**Contenido esperado**
+### Framework y técnica
 
-- Framework utilizado.
-- Configuración del entrenamiento.
-- Hiperparámetros.
-- Recursos computacionales.
-- Procedimiento de entrenamiento.
+- **Cuantización:** QLoRA en 4-bit (`bitsandbytes`, `BitsAndBytesConfig`) — `nf4`, doble cuantización, cómputo en `bfloat16` — para que los pesos congelados de Qwen2.5-7B-Instruct quepan en una GPU T4 de 16GB (plan gratuito de Colab).
+- **Adaptadores:** LoRA vía Hugging Face `peft` (`LoraConfig` + `get_peft_model`, `prepare_model_for_kbit_training`).
+- **Entrenamiento:** `trl.SFTTrainer` (`SFTConfig`), formateando cada ejemplo con `tokenizer.apply_chat_template`.
+- **Seguimiento del entrenamiento:** Weights & Biases (`wandb`, proyecto `amparo-legal-finetune`), como evidencia visual de la curva de pérdida.
+
+### Hiperparámetros
+
+| Hiperparámetro | Valor |
+|---|---|
+| `LORA_R` (rank) | 16 |
+| `LORA_ALPHA` | 32 |
+| `LORA_DROPOUT` | 0.05 |
+| `LORA_TARGET_MODULES` | `q_proj`, `k_proj`, `v_proj`, `o_proj` |
+| Épocas (`NUM_EPOCHS`) | 3 |
+| Learning rate (`LEARNING_RATE`) | 2e-4 (decae linealmente a 0 durante el entrenamiento) |
+| Batch por dispositivo (`PER_DEVICE_BATCH_SIZE`) | 2 |
+| Pasos de acumulación de gradiente (`GRAD_ACCUM_STEPS`) | 8 |
+| Batch efectivo | 16 |
+| Longitud máxima de secuencia (`MAX_SEQ_LENGTH`) | 1024 tokens |
+
+**Nota:** los módulos objetivo usados en el entrenamiento (`q_proj`, `k_proj`, `v_proj`, `o_proj`) cubren solo las proyecciones de atención; no incluyen las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`) listadas como configuración "a validar" en la sección 1. Se optó por el subconjunto más liviano de parámetros entrenables para esta primera corrida; queda como ajuste a explorar si se busca mayor capacidad de adaptación en iteraciones futuras.
+
+### Recursos computacionales
+
+- **Entorno:** Google Colab, GPU T4 (16GB, plan gratuito).
+- **Cómputo total del run:** ~2.08 × 10¹⁶ FLOPs (`total_flos`).
+- Con el dataset en 4-bit + adaptadores LoRA en `bfloat16`, el entrenamiento corrió completo dentro del límite de VRAM de la T4, sin necesidad de Colab Pro/A100.
+
+### Procedimiento de entrenamiento
+
+1. Carga del modelo base cuantizado en 4-bit (sección "Cargar el modelo base").
+2. Preparación del modelo para entrenamiento en k-bit (`prepare_model_for_kbit_training`) e inyección de los adaptadores LoRA (`get_peft_model`).
+3. Formateo de los 1119 ejemplos de entrenamiento (sección 3) con la plantilla de chat del tokenizador.
+4. Entrenamiento con `SFTTrainer` durante 3 épocas: con 1119 ejemplos y batch efectivo de 16, esto da **210 pasos globales** (~70 pasos/época), tal como se refleja en el run de W&B.
+5. Registro en tiempo real de métricas (`train/loss`, `train/mean_token_accuracy`, `train/grad_norm`, `train/learning_rate`, `train/entropy`, `train/num_tokens`) vía `report_to='wandb'`.
+6. Guardado del adaptador LoRA (solo los pesos entrenables, no el modelo completo) en Google Drive, para no perderlo si se desconecta el entorno de Colab.
+
+### Resultados del entrenamiento (evidencia en W&B)
+
+Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: https://wandb.ai/tomasposada67-universidad-eafit/amparo-legal-finetune/runs/bv8lxpag
+
+| Métrica final | Valor |
+|---|---|
+| `train/loss` (último paso) | 0.687 |
+| `train_loss` (promedio de todo el entrenamiento) | 0.870 |
+| `train/mean_token_accuracy` | 0.826 |
+| `train/entropy` | 0.725 |
+| `train/grad_norm` | 0.684 |
+| `train/num_tokens` procesados | 472,374 |
+
+**Lectura de las curvas:**
+
+- `train/loss` cae de forma pronunciada (~2.3 → ~1.0) en los primeros 20 pasos y luego desciende de forma gradual hasta estabilizarse entre 0.65-0.7 hacia el final — convergencia sana, sin picos ni divergencia.
+- `train/mean_token_accuracy` sube rápido a ~0.77 y luego mejora lento hasta ~0.82-0.83, aplanándose en las últimas épocas junto con el loss.
+- `train/grad_norm` se estabiliza rápido entre 0.4-0.75 tras el pico inicial (~1.6), sin señales de explosión de gradiente.
+- `train/learning_rate` decae linealmente hasta 0, consistente con el scheduler por defecto de `SFTTrainer` — no es un error, es el fin programado del entrenamiento.
+
+**Importante — alcance de esta evidencia:** todas estas métricas son sobre el **conjunto de entrenamiento**. Muestran que el entrenamiento fue estable y convergió, pero **no** son evidencia de generalización por sí solas. Esa evidencia depende de comparar el modelo afinado contra el baseline sobre el conjunto de validación reservado (sección 3) — ver secciones 5 y 6, todavía pendientes de completar en esta wiki.
 
 ---
 
