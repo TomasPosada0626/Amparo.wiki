@@ -1,8 +1,25 @@
 ## Introducción
 
-El objetivo de esta primera fase es establecer los fundamentos necesarios para el proceso de especialización del modelo de lenguaje que utilizará **Amparo**. Durante esta etapa se selecciona y justifica el modelo base, se construye y documenta el conjunto de datos, se define la estrategia de Fine-Tuning mediante LoRA y se establece una línea base (Baseline) que permitirá comparar objetivamente el desempeño del modelo antes y después del entrenamiento.
+El objetivo de esta primera fase es establecer los fundamentos necesarios para el proceso de especialización del modelo de lenguaje que utilizará **Amparo**. Durante esta etapa se selecciona y justifica el modelo base, se construye y documenta el conjunto de datos, se define la estrategia de Fine-Tuning mediante LoRA y se establece una línea base (Baseline) que permite comparar objetivamente el desempeño del modelo antes y después del entrenamiento.
 
 Toda la documentación presentada en esta sección busca garantizar la reproducibilidad del proceso y la trazabilidad de las decisiones técnicas adoptadas durante el desarrollo del proyecto.
+
+---
+
+# Índice
+
+- [Objetivos](#objetivos)
+  - [Objetivo General](#objetivo-general)
+  - [Objetivos Específicos](#objetivos-específicos)
+- [Contenido](#contenido)
+  - [1. Selección del Modelo Base](#1-selección-del-modelo-base)
+  - [2. Construcción del Dataset](#2-construcción-del-dataset)
+  - [3. División del Dataset](#3-división-del-dataset)
+  - [4. Fine-Tuning con LoRA](#4-fine-tuning-con-lora)
+  - [5. Baseline](#5-baseline)
+  - [6. Resultados Iniciales](#6-resultados-iniciales)
+- [Relación con la Rúbrica](#relación-con-la-rúbrica)
+- [Próxima Fase](#próxima-fase)
 
 ---
 
@@ -37,7 +54,7 @@ Se evaluaron modelos open-weight de la franja de 7-8B de parámetros, por ser el
 |--------|-----------|----------|----------|------------------------|------------------------|
 | **Qwen2.5-7B-Instruct** | 7.61B | Apache 2.0 (totalmente permisiva) | 131K entrada / 8K generación | Entrenado en 18T tokens, 29+ idiomas incl. español; consistentemente fuerte en benchmarks multilingües | Soporte nativo en Hugging Face PEFT/TRL/Axolotl; arquitectura muy documentada |
 | Llama 3.1 8B Instruct | 8B | Licencia Meta (uso restringido, ej. tope de 700M usuarios activos mensuales) | 131K entrada / 131K generación | Buen soporte multilingüe, pero rinde por debajo de Qwen2.5-7B en MMLU-Pro, GPQA y HumanEval | Ecosistema enorme, el más documentado de los tres |
-| Salamandra-7B-Instruct (BSC) | 7B | Apache 2.0 | Menor que los anteriores | Preentrenado con sobre-muestreo x2 de español, catalán, gallego y euskera (7.8T tokens, 35 idiomas europeos) | Soporte PEFT estándar, pero comunidad y tooling mucho más pequeños; menos bataneado en producción |
+| Salamandra-7B-Instruct (BSC) | 7B | Apache 2.0 | Menor que los anteriores | Preentrenado con sobre-muestreo x2 de español, catalán, gallego y euskera (7.8T tokens, 35 idiomas europeos) | Soporte PEFT estándar, pero comunidad y tooling mucho más pequeños; menos batallado en producción |
 | Mistral-7B-Instruct-v0.3 (descartado en fase temprana) | 7.3B | Apache 2.0 | 32K | Multilingüe general, sin énfasis particular en español | Buen soporte PEFT |
 
 ### Comparación técnica
@@ -46,7 +63,7 @@ Se evaluaron modelos open-weight de la franja de 7-8B de parámetros, por ser el
 - **Licencia:** Qwen2.5 y Salamandra usan Apache 2.0 (sin restricciones de uso, redistribución o escala de usuarios), mientras que Llama 3.1 usa una licencia propietaria de Meta con condiciones de uso comercial restringidas. Para un proyecto que simula un entorno de producción LegalTech, una licencia permisiva reduce el riesgo legal/de cumplimiento.
 - **Especialización en español:** Salamandra tiene la propuesta de valor más fuerte en español "de libro" (sobre-muestreo explícito, origen del BSC), pero está orientada a las lenguas cooficiales de España, no necesariamente a la variante y terminología jurídica latinoamericana/colombiana. Qwen2.5, al ser entrenado en un corpus masivo de 18T tokens con fuerte representación multilingüe, muestra en la práctica una competencia en español muy sólida y más *battle-tested* en tareas de instrucción y razonamiento.
 - **Viabilidad computacional en Colab:** un modelo de 7B en 4-bit (QLoRA vía `bitsandbytes`) ocupa aproximadamente 4-5GB de VRAM para los pesos congelados, dejando margen suficiente en una GPU T4 de 16GB para los adaptadores LoRA, activaciones y el optimizador. Esto hace viables tanto a Qwen2.5-7B como a Salamandra-7B y Llama 3.1 8B en el plan gratuito de Colab; ninguno de los tres queda descartado solo por restricciones de cómputo.
-- **Madurez del ecosistema:** Qwen2.5 tiene soporte de primera clase en Hugging Face `transformers`, `peft` y `trl` (el mismo stack ya declarado en la [Home](Home) de esta wiki), con abundante documentación y ejemplos de fine-tuning con LoRA/QLoRA, lo que reduce el riesgo de fricción técnica durante M1.
+- **Madurez del ecosistema:** Qwen2.5 tiene soporte de primera clase en Hugging Face `transformers`, `peft` y `trl` (el mismo stack declarado en la sección "Tecnologías" de [Home](Home)), con abundante documentación y ejemplos de fine-tuning con LoRA/QLoRA, lo que reduce el riesgo de fricción técnica durante M1.
 
 ### Justificación del modelo seleccionado
 
@@ -76,6 +93,7 @@ Se selecciona **Qwen2.5-7B-Instruct** como modelo base para Amparo, por la combi
 - Configuración inicial propuesta (a validar durante el entrenamiento): rank `r=16` (o `32` si se requiere mayor capacidad de adaptación), `lora_alpha=32`, `lora_dropout=0.05`.
 - Se usará QLoRA (cuantización de 4 bits vía `bitsandbytes`) para mantener el entrenamiento dentro de los límites de VRAM de Google Colab (T4 16GB en el plan gratuito; A100 40GB si se dispone de Colab Pro/Pro+).
 - **Supuesto a validar:** esta sección asume Google Colab como entorno de cómputo principal del proyecto. Si el entorno cambia (GPU local o cloud dedicado), esta decisión debe revisarse, aunque no se anticipan cambios en la elección del modelo base ya que Qwen2.5-7B es viable en un rango amplio de configuraciones de hardware.
+- **Validación posterior:** el entrenamiento documentado en la sección 4 confirma `r=16`, `lora_alpha=32` y `lora_dropout=0.05` como configuración final, con una única diferencia frente a lo propuesto aquí: los módulos objetivo se restringieron a las proyecciones de atención (`q_proj`, `k_proj`, `v_proj`, `o_proj`), sin incluir las de la MLP (`gate_proj`, `up_proj`, `down_proj`) en esta primera corrida (justificación en la sección 4).
 
 ### Comportamiento del tokenizador sobre el dominio
 
@@ -131,7 +149,7 @@ Descripción del conjunto de datos utilizado para especializar el modelo.
 
 ### Origen de los datos
 
-El dataset parte de una semilla de 30 ejemplos entrada-respuesta escritos a mano, cubriendo problemas legales cotidianos del público objetivo del producto (salud/EPS, despido, arriendo, reporte en centrales de riesgo, accidentes de tránsito, relaciones laborales, garantías de consumo, embargos, comparendos de tránsito). A partir de esa semilla, el conjunto se amplió con asistencia de un modelo de lenguaje (Claude), siguiendo el mismo formato, tono y principios definidos en el `SYSTEM_PROMPT` del producto — respuestas breves, fundamentadas y prudentes, sin inventar normas ni citar artículos específicos no verificables — hasta alcanzar 1320 ejemplos distribuidos en 24 categorías temáticas.
+El dataset parte de una semilla de 30 ejemplos entrada-respuesta escritos a mano, cubriendo problemas legales cotidianos del público objetivo del producto (salud/EPS, despido, arriendo, reporte en centrales de riesgo, accidentes de tránsito, relaciones laborales, garantías de consumo, embargos, comparendos de tránsito). A partir de esa semilla, el conjunto se amplió con asistencia de un modelo de lenguaje (Claude), siguiendo el mismo formato, tono y principios definidos en el `SYSTEM_PROMPT` del producto — respuestas breves, fundamentadas y prudentes, sin inventar normas ni citar artículos específicos no verificables — hasta alcanzar 1320 ejemplos distribuidos en 24 categorías temáticas, cubriendo el espectro completo del derecho colombiano que el producto está pensado para atender (ver [Positioning y Users en PRODUCT.md](../blob/main/PRODUCT.md)), no solo los casos cotidianos de mayor frecuencia.
 
 El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un profesor de derecho** antes de su uso en el proceso de entrenamiento.
 
@@ -143,12 +161,12 @@ El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un 
 
 ### Tamaño del dataset
 
-1320 ejemplos en total, organizados en 24 categorías:
+1320 ejemplos en total, organizados en 24 categorías que cubren la totalidad del alcance jurídico definido para el producto:
 
 | Grupo | Categorías | Ejemplos por categoría | Subtotal |
 |---|---|---|---|
 | Casos cotidianos de mayor frecuencia (las 9 áreas listadas como ejemplo en `PRODUCT.md`) | Salud/EPS, Despido, Arriendo, Reporte en centrales de riesgo, Accidentes de tránsito, Relaciones laborales, Garantías de consumo, Embargos, Comparendos de tránsito | ~61-63 | ~558 |
-| Otros ámbitos del derecho colombiano (parte del alcance total del producto: Amparo cubre la totalidad del derecho colombiano, no solo los 9 casos cotidianos de mayor frecuencia) | Educación/debido proceso, Derecho contractual general, Contratación estatal y facturación, Derecho de familia (alimentos), Acceso a información pública, Derecho ambiental sancionatorio, Propiedad y linderos, Pensiones y seguridad social, Derecho administrativo general, Propiedad intelectual (marcas), Préstamos informales y usura, Conciliación prejudicial, Licencias urbanísticas, Contratos empresariales (B2B), Procedimiento civil (recursos) | ~51 | ~762 |
+| Otros ámbitos del derecho colombiano (mismo alcance del producto, cubriendo casos de menor frecuencia cotidiana) | Educación/debido proceso, Derecho contractual general, Contratación estatal y facturación, Derecho de familia (alimentos), Acceso a información pública, Derecho ambiental sancionatorio, Propiedad y linderos, Pensiones y seguridad social, Derecho administrativo general, Propiedad intelectual (marcas), Préstamos informales y usura, Conciliación prejudicial, Licencias urbanísticas, Contratos empresariales (B2B), Procedimiento civil (recursos) | ~51 | ~762 |
 
 ### Criterios de inclusión
 
@@ -171,7 +189,7 @@ El conjunto de datos fue **revisado y avalado por un estudiante de derecho y un 
 
 - Es un dataset mayormente sintético (generado con asistencia de IA a partir de la semilla original), no redactado artículo por artículo por un jurista desde cero; de ahí la importancia de la revisión y aval recibidos antes de usarlo.
 - Las respuestas son deliberadamente generales y prudentes en vez de citar normativa específica — esto limita la precisión jurídica que el modelo puede aprender a reproducir por sí solo. El conocimiento jurídico verificado y trazable a fuentes reales debe recaer en el componente RAG del producto (fuera del alcance de M1), no en lo memorizado durante el fine-tuning.
-- 15 de las 24 categorías (contratos B2B, propiedad intelectual, contratación estatal, procedimiento civil general, entre otras) corresponden a ámbitos jurídicos menos frecuentes en el uso cotidiano del público objetivo, pero están dentro del alcance real del producto: Amparo está pensado para cubrir la totalidad de los ámbitos del derecho colombiano, no solo los 9 casos cotidianos de mayor frecuencia listados como ejemplo en `PRODUCT.md`. Se incluyeron para dar mayor volumen, variedad y cobertura de dominio al ejercicio de fine-tuning.
+- La distribución del dataset no es uniforme entre grupos: las 9 categorías cotidianas de mayor frecuencia concentran ~42% de los ejemplos (~558/1320) y las 15 categorías restantes el ~58% (~762/1320), en promedio menos ejemplos por categoría dentro de este segundo grupo. Ambos grupos están dentro del alcance real del producto (sección "Origen de los datos"); esta nota documenta el balance de representación entre categorías, no una desviación del foco de negocio.
 
 ---
 
@@ -197,9 +215,9 @@ Al fijar la semilla, la división es **completamente reproducible**: cualquier p
 | Validación | 201 | **Nunca** se usan para entrenar; sirven tanto para el baseline (sección 5, antes de entrenar) como para la evaluación del modelo ya afinado (mismo conjunto, después de entrenar) |
 | **Total** | **1320** | |
 
-No se reserva un tercer conjunto de "prueba" separado de la validación: M1 usa el mismo conjunto de validación antes y después del fine-tuning precisamente para poder comparar baseline vs. resultado de forma controlada (ver sección 5). Un conjunto held-out adicional, completamente aislado, se reconsiderará en M2 si el harness de evaluación lo requiere.
+No se reserva un tercer conjunto de "prueba" separado de la validación: M1 usa el mismo conjunto de validación antes y después del fine-tuning precisamente para poder comparar baseline vs. resultado de forma controlada (ver sección 6). Un conjunto held-out adicional, completamente aislado, se reconsiderará en M2 si el harness de evaluación lo requiere.
 
-### Desglose por categoría (train / val)
+### Desglose por categoría (train/val)
 
 | Categoría | Train | Val | Total |
 |---|---:|---:|---:|
@@ -257,7 +275,7 @@ Descripción de la metodología utilizada para especializar el modelo.
 | Batch efectivo | 16 |
 | Longitud máxima de secuencia (`MAX_SEQ_LENGTH`) | 1024 tokens |
 
-**Nota:** los módulos objetivo usados en el entrenamiento (`q_proj`, `k_proj`, `v_proj`, `o_proj`) cubren solo las proyecciones de atención; no incluyen las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`) listadas como configuración "a validar" en la sección 1. Se optó por el subconjunto más liviano de parámetros entrenables para esta primera corrida; queda como ajuste a explorar si se busca mayor capacidad de adaptación en iteraciones futuras.
+Estos valores coinciden con la configuración propuesta en la sección 1 para `r`, `alpha` y `dropout`. La única desviación frente a la propuesta inicial es el conjunto de módulos objetivo: se entrenó únicamente sobre las proyecciones de atención (`q_proj`, `k_proj`, `v_proj`, `o_proj`), sin incluir las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`) que también estaban contempladas. Se optó por el subconjunto más liviano de parámetros entrenables para esta primera corrida; queda registrado como ajuste a explorar en iteraciones futuras si se busca mayor capacidad de adaptación (ver "Próximos pasos", sección 6).
 
 ### Recursos computacionales
 
@@ -267,7 +285,7 @@ Descripción de la metodología utilizada para especializar el modelo.
 
 ### Procedimiento de entrenamiento
 
-1. Carga del modelo base cuantizado en 4-bit (sección "Cargar el modelo base").
+1. Carga del modelo base cuantizado en 4-bit (sección "Cargar el modelo base" del notebook).
 2. Preparación del modelo para entrenamiento en k-bit (`prepare_model_for_kbit_training`) e inyección de los adaptadores LoRA (`get_peft_model`).
 3. Formateo de los 1119 ejemplos de entrenamiento (sección 3) con la plantilla de chat del tokenizador.
 4. Entrenamiento con `SFTTrainer` durante 3 épocas: con 1119 ejemplos y batch efectivo de 16, esto da **210 pasos globales** (~70 pasos/época), tal como se refleja en el run de W&B.
@@ -294,7 +312,7 @@ Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: http
 - `train/grad_norm` se estabiliza rápido entre 0.4-0.75 tras el pico inicial (~1.6), sin señales de explosión de gradiente.
 - `train/learning_rate` decae linealmente hasta 0, consistente con el scheduler por defecto de `SFTTrainer` — no es un error, es el fin programado del entrenamiento.
 
-**Importante — alcance de esta evidencia:** todas estas métricas son sobre el **conjunto de entrenamiento**. Muestran que el entrenamiento fue estable y convergió, pero **no** son evidencia de generalización por sí solas. Esa evidencia depende de comparar el modelo afinado contra el baseline sobre el conjunto de validación reservado (sección 3) — ver secciones 5 y 6, todavía pendientes de completar en esta wiki.
+**Alcance de esta evidencia:** todas estas métricas son sobre el **conjunto de entrenamiento**. Muestran que el entrenamiento fue estable y convergió, pero no son evidencia de generalización por sí solas. Esa evidencia se desarrolla comparando el modelo afinado contra el baseline sobre el conjunto de validación reservado (sección 3) — ver secciones 5 y 6.
 
 ---
 
@@ -348,13 +366,13 @@ Desglose por categoría:
 
 Los puntajes son uniformemente bajos en las 24 categorías (rango 2.0%-5.7%, sin categorías atípicas) — esperable en un modelo instruccional general que nunca vio el formato, tono ni nivel de detalle específico de las respuestas del dataset (sección 2). Esto no implica que las respuestas del modelo base sean incorrectas en sustancia, sino que difieren en fraseo, extensión y estructura frente a la respuesta "gold" — precisamente la brecha que el Fine-Tuning (sección 4) busca cerrar.
 
-**Pendiente:** el notebook escribe los textos completos generados (pregunta / esperado / generado / similitud) en `/content/baseline_results.jsonl`, pero ese archivo vive en el almacenamiento efímero de la sesión de Colab y no se persiste en Drive (solo el adaptador LoRA se guarda, sección 4). Para incorporar ejemplos textuales concretos a esta sección, hay que descargarlo antes de que termine la sesión que generó el baseline.
+**Limitación de esta sección:** el notebook escribe los textos completos generados (pregunta / esperado / generado / similitud) en `/content/baseline_results.jsonl`, pero ese archivo vive en el almacenamiento efímero de la sesión de Colab y no se persiste en Drive (solo el adaptador LoRA se guarda, sección 4). Incorporar ejemplos textuales concretos a esta sección queda como trabajo pendiente (ver "Próximos pasos", sección 6): requiere descargar ese archivo antes de que termine la sesión que genera el baseline.
 
 ---
 
 ## 6. Resultados Iniciales
 
-Resumen del estado del proyecto al cierre de M1, incluyendo la comparación baseline vs. modelo afinado (evidencia diferida desde la sección 4).
+Resumen del estado del proyecto al cierre de M1, incluyendo la comparación baseline vs. modelo afinado.
 
 ### Estado al cierre de M1
 
@@ -364,8 +382,22 @@ Resumen del estado del proyecto al cierre de M1, incluyendo la comparación base
 | Dataset construido | 1320 ejemplos, 24 categorías, revisado por un estudiante y un profesor de derecho ([sección 2](#2-construcción-del-dataset)) |
 | División train/val | 1119 / 201, estratificada por categoría, semilla 42 ([sección 3](#3-división-del-dataset)) |
 | Fine-Tuning | LoRA (`r=16`, `alpha=32`) sobre `q_proj/k_proj/v_proj/o_proj`, 3 épocas — run W&B `lora-Qwen2.5-7B-Instruct`, estado `Finished` ([sección 4](#4-fine-tuning-con-lora)) |
-| Baseline generado | 201/201 ejemplos, similitud promedio 3.5% (sección 5) |
+| Baseline generado | 201/201 ejemplos, similitud promedio 3.5% ([sección 5](#5-baseline)) |
 | Adaptador LoRA | Guardado en Google Drive (`amparo-lora-adapter`) |
+
+### Nota metodológica: corrección aplicada antes de la evaluación final
+
+La primera ejecución completa del notebook se interrumpió durante el Paso 3 (evaluación del modelo afinado) porque `prepare_model_for_kbit_training()` deja `gradient checkpointing` activo, lo que fuerza `use_cache=False` en `model.generate()`: sin *KV-cache*, cada token nuevo recalcula la atención sobre toda la secuencia desde cero, haciendo la generación varias veces más lenta y agotando la cuota de GPU gratuita de Colab a mitad de la evaluación.
+
+La corrección aplicada, agregada como celda del notebook inmediatamente antes del Paso 3, fue:
+
+```python
+model.gradient_checkpointing_disable()
+model.config.use_cache = True
+model.eval()
+```
+
+Con esta corrección, la segunda ejecución completó los 201 ejemplos del Paso 3 sin cortes ni errores (`execution_count` 1 a 15 en orden, sin discontinuidades). Los resultados presentados a continuación corresponden a esa ejecución.
 
 ### Comparación baseline vs. modelo afinado
 
@@ -406,34 +438,22 @@ Evaluación del modelo ya afinado sobre el mismo conjunto de validación (201 ej
 - Aun con la mejora de +14.0 puntos, el promedio absoluto (17.5%) sigue siendo bajo en términos de similitud por carácter — coherente con que `difflib` es una heurística léxica estricta (penaliza fuerte cualquier diferencia de fraseo, aunque el contenido sea correcto) y no una medida de corrección jurídica. Esto refuerza por qué [M2](M2) introduce métricas más robustas (BLEU/ROUGE/BERTScore, LLM-as-a-Judge).
 - Evidencia completa: dashboard de W&B (sección 4) + notebook `colab/baseline_finetune.ipynb` (Pasos 1-4).
 
-### Nota técnica de reproducibilidad
-
-La primera corrida completa del notebook se interrumpió durante el Paso 3 (evaluación del modelo afinado) porque `prepare_model_for_kbit_training()` deja `gradient checkpointing` activo, lo que fuerza `use_cache=False` en `model.generate()`: sin *KV-cache*, cada token nuevo recalcula la atención sobre toda la secuencia desde cero, haciendo la generación varias veces más lenta y agotando la cuota de GPU gratuita de Colab a mitad de la evaluación. Se corrigió agregando, antes del Paso 3:
-
-```python
-model.gradient_checkpointing_disable()
-model.config.use_cache = True
-model.eval()
-```
-
-Con esta corrección, la segunda corrida completó los 201 ejemplos del Paso 3 sin cortes ni errores (`execution_count` 1 a 15 en orden, sin gaps) — los resultados de esta sección corresponden a esa corrida.
-
 ### Próximos pasos
 
 - Completar [M2](M2): *evaluation harness* con métricas automáticas adicionales (BLEU/ROUGE/BERTScore), LLM-as-a-Judge, métrica específica del dominio jurídico y mitigación de sesgos, sobre el mismo conjunto de validación.
-- Guardar los archivos de resultados por ejemplo (`baseline_results.jsonl`, `finetuned_results.jsonl`, `comparacion_baseline_vs_finetuned.csv`) en Drive junto con el adaptador, para no depender del almacenamiento efímero de `/content` en evaluaciones futuras.
+- Guardar los archivos de resultados por ejemplo (`baseline_results.jsonl`, `finetuned_results.jsonl`, `comparacion_baseline_vs_finetuned.csv`) en Drive junto con el adaptador, para no depender del almacenamiento efímero de `/content` en evaluaciones futuras, e incorporar ejemplos textuales concretos a la sección 5.
 - Evaluar si ampliar `LORA_TARGET_MODULES` a las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`, nota pendiente en la sección 4) mejora los resultados, dado el margen que aún queda frente al 100% de similitud.
 
 ---
 
-# Relación con la rúbrica
+# Relación con la Rúbrica
 
 | Criterio | Sección |
 |----------|---------|
-| Selección y justificación del modelo base | Selección del Modelo Base |
-| Dataset: construcción y documentación | Construcción del Dataset |
-| Implementación del Fine-Tuning con LoRA | Fine-Tuning con LoRA |
-| Baseline y reporte de métricas | Baseline |
+| Selección y justificación del modelo base | [Selección del Modelo Base](#1-selección-del-modelo-base) |
+| Dataset: construcción y documentación | [Construcción del Dataset](#2-construcción-del-dataset) |
+| Implementación del Fine-Tuning con LoRA | [Fine-Tuning con LoRA](#4-fine-tuning-con-lora) |
+| Baseline y reporte de métricas | [Baseline](#5-baseline) |
 
 ---
 
