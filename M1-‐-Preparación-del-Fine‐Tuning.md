@@ -294,7 +294,7 @@ Estos valores coinciden con la configuración propuesta en la sección 1 para `r
 
 ### Resultados del entrenamiento (evidencia en W&B)
 
-Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: https://wandb.ai/tomasposada67-universidad-eafit/amparo-legal-finetune/runs/bv8lxpag
+Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: https://wandb.ai/tomasposada67-universidad-eafit/amparo-legal-finetune/runs/f1g0r0ra
 
 | Métrica final | Valor |
 |---|---|
