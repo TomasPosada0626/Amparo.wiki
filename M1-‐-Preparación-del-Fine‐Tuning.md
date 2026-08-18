@@ -305,6 +305,15 @@ Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: http
 | `train/grad_norm` | 0.684 |
 | `train/num_tokens` procesados | 472,374 |
 
+**Curvas de entrenamiento (capturas de W&B, run `f1g0r0ra`):**
+
+| | |
+|---|---|
+| ![train/loss](train-loss.png) | ![train/mean_token_accuracy](train-mean_token_accuracy.png) |
+| ![train/grad_norm](train-grad_norm.png) | ![train/entropy](train-entropy.png) |
+| ![train/learning_rate](train-learning_rate.png) | ![train/num_tokens](train-num_tokens.png) |
+| ![train/global_step](train-global_step.png) | ![train/epoch](train-epoch.png) |
+
 **Lectura de las curvas:**
 
 - `train/loss` cae de forma pronunciada (~2.3 → ~1.0) en los primeros 20 pasos y luego desciende de forma gradual hasta estabilizarse entre 0.65-0.7 hacia el final — convergencia sana, sin picos ni divergencia.
