@@ -64,8 +64,8 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Planeación | Completada |
 | Selección del modelo base | Completada — Qwen2.5-7B-Instruct ([detalle en M1](M1)) |
 | Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1)) |
-| Fine-Tuning | En progreso |
-| Evaluación (Baseline M1) | En progreso |
+| Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1)) |
+| Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1)) |
 | Evaluación (M2) | Pendiente |
 | Implementación del sistema RAG | Pendiente |
 | Integración de componentes inteligentes | Pendiente |
