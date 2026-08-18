@@ -300,28 +300,129 @@ Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: http
 
 ## 5. Baseline
 
-Evaluación inicial del modelo base antes del proceso de Fine-Tuning.
+Evaluación inicial del modelo base (Qwen2.5-7B-Instruct, sin adaptador LoRA) sobre el conjunto de validación reservado en la sección 3 (201 ejemplos, nunca usados para entrenar), como punto de comparación objetivo del impacto del Fine-Tuning.
 
-**Contenido esperado**
+### Metodología
 
-- Conjunto de preguntas de evaluación.
-- Respuestas generadas por el modelo base.
-- Observaciones cualitativas.
-- Métricas iniciales.
+- **Conjunto de evaluación:** los mismos 201 ejemplos de validación estratificada por categoría (sección 3), en el mismo orden que la evaluación posterior al entrenamiento, para que la comparación sea homogénea.
+- **Generación:** decodificación *greedy* (`do_sample=False`), hasta `MAX_NEW_TOKENS_EVAL=300` tokens, formateando el prompt con `tokenizer.apply_chat_template` y el mismo `SYSTEM_PROMPT` del dataset.
+- **Métrica:** similitud léxica por carácter (`difflib.SequenceMatcher`, expresada en %) entre la respuesta esperada del dataset y la respuesta generada — la misma heurística que usa la herramienta interna `tools/model_comparator/metrics.py` (sección 1), para que ambos resultados sean comparables. No es una métrica jurídica de corrección; una evaluación más rigurosa (BLEU/ROUGE/BERTScore, LLM-as-a-Judge) es objetivo explícito de [M2](M2).
+- **Implementación:** función `evaluate()`, celda "Paso 1 -- Baseline" de `colab/baseline_finetune.ipynb`.
+
+### Métricas iniciales
+
+| Ejemplos evaluados | Similitud promedio (baseline) |
+|---:|---:|
+| 201 | **3.5%** |
+
+Desglose por categoría:
+
+| Categoría | Similitud baseline |
+|---|---:|
+| Acceso a información pública | 2.5 |
+| Accidentes de tránsito | 3.2 |
+| Arriendo | 3.9 |
+| Comparendos de tránsito | 3.3 |
+| Conciliación prejudicial | 4.1 |
+| Contratación estatal y facturación | 2.6 |
+| Contratos empresariales (B2B) | 4.5 |
+| Derecho administrativo general | 3.9 |
+| Derecho ambiental sancionatorio | 2.9 |
+| Derecho contractual general | 3.8 |
+| Derecho de familia - alimentos | 2.8 |
+| Despido | 3.2 |
+| Educación / debido proceso disciplinario | 3.7 |
+| Embargos | 2.8 |
+| Garantías de consumo | 2.4 |
+| Licencias urbanísticas | 5.4 |
+| Pensiones y seguridad social | 3.6 |
+| Préstamos informales y usura | 2.0 |
+| Procedimiento civil - recursos | 4.8 |
+| Propiedad intelectual - marcas | 5.7 |
+| Propiedad y linderos | 2.6 |
+| Relaciones laborales | 3.6 |
+| Reporte en centrales de riesgo | 3.7 |
+| Salud / EPS | 3.6 |
+
+### Observaciones cualitativas
+
+Los puntajes son uniformemente bajos en las 24 categorías (rango 2.0%-5.7%, sin categorías atípicas) — esperable en un modelo instruccional general que nunca vio el formato, tono ni nivel de detalle específico de las respuestas del dataset (sección 2). Esto no implica que las respuestas del modelo base sean incorrectas en sustancia, sino que difieren en fraseo, extensión y estructura frente a la respuesta "gold" — precisamente la brecha que el Fine-Tuning (sección 4) busca cerrar.
+
+**Pendiente:** el notebook escribe los textos completos generados (pregunta / esperado / generado / similitud) en `/content/baseline_results.jsonl`, pero ese archivo vive en el almacenamiento efímero de la sesión de Colab y no se persiste en Drive (solo el adaptador LoRA se guarda, sección 4). Para incorporar ejemplos textuales concretos a esta sección, hay que descargarlo antes de que termine la sesión que generó el baseline.
 
 ---
 
 ## 6. Resultados Iniciales
 
-Resumen del estado del proyecto al finalizar esta fase.
+Resumen del estado del proyecto al cierre de M1, incluyendo la comparación baseline vs. modelo afinado (evidencia diferida desde la sección 4).
 
-**Contenido esperado**
+### Estado al cierre de M1
 
-- Modelo seleccionado.
-- Dataset construido.
-- Baseline generado.
-- Configuración del entrenamiento.
-- Próximos pasos.
+| Elemento | Estado |
+|---|---|
+| Modelo seleccionado | Qwen2.5-7B-Instruct ([sección 1](#1-selección-del-modelo-base)) |
+| Dataset construido | 1320 ejemplos, 24 categorías, revisado por un estudiante y un profesor de derecho ([sección 2](#2-construcción-del-dataset)) |
+| División train/val | 1119 / 201, estratificada por categoría, semilla 42 ([sección 3](#3-división-del-dataset)) |
+| Fine-Tuning | LoRA (`r=16`, `alpha=32`) sobre `q_proj/k_proj/v_proj/o_proj`, 3 épocas — run W&B `lora-Qwen2.5-7B-Instruct`, estado `Finished` ([sección 4](#4-fine-tuning-con-lora)) |
+| Baseline generado | 201/201 ejemplos, similitud promedio 3.5% (sección 5) |
+| Adaptador LoRA | Guardado en Google Drive (`amparo-lora-adapter`) |
+
+### Comparación baseline vs. modelo afinado
+
+Evaluación del modelo ya afinado sobre el mismo conjunto de validación (201 ejemplos, misma metodología de la sección 5), comparado ejemplo por ejemplo contra el baseline (`colab/baseline_finetune.ipynb`, Pasos 3 y 4).
+
+| Categoría | Baseline | Fine-tuned | Mejora |
+|---|---:|---:|---:|
+| Acceso a información pública | 2.5 | 10.9 | +8.4 |
+| Accidentes de tránsito | 3.2 | 12.3 | +9.0 |
+| Arriendo | 3.9 | 11.2 | +7.2 |
+| Comparendos de tránsito | 3.3 | 29.2 | +25.9 |
+| Conciliación prejudicial | 4.1 | 14.9 | +10.8 |
+| Contratación estatal y facturación | 2.6 | 19.4 | +16.8 |
+| Contratos empresariales (B2B) | 4.5 | 21.2 | +16.7 |
+| Derecho administrativo general | 3.9 | 24.0 | +20.1 |
+| Derecho ambiental sancionatorio | 2.9 | 19.6 | +16.6 |
+| Derecho contractual general | 3.8 | 22.4 | +18.6 |
+| Derecho de familia - alimentos | 2.8 | 10.1 | +7.2 |
+| Despido | 3.2 | 14.0 | +10.8 |
+| Educación / debido proceso disciplinario | 3.7 | 28.7 | +25.0 |
+| Embargos | 2.8 | 12.6 | +9.8 |
+| Garantías de consumo | 2.4 | 26.7 | +24.2 |
+| Licencias urbanísticas | 5.4 | 21.1 | +15.8 |
+| Pensiones y seguridad social | 3.6 | 11.7 | +8.2 |
+| Préstamos informales y usura | 2.0 | 10.9 | +9.0 |
+| Procedimiento civil - recursos | 4.8 | 19.3 | +14.4 |
+| Propiedad intelectual - marcas | 5.7 | 12.8 | +7.2 |
+| Propiedad y linderos | 2.6 | 14.4 | +11.8 |
+| Relaciones laborales | 3.6 | 12.0 | +8.4 |
+| Reporte en centrales de riesgo | 3.7 | 15.4 | +11.7 |
+| Salud / EPS | 3.6 | 25.3 | +21.7 |
+| **Promedio general** | **3.5** | **17.5** | **+14.0** |
+
+**Lectura de los resultados:**
+
+- El modelo afinado mejora sobre el baseline en las **24 de 24 categorías**, sin ninguna regresión — la mejora va de +7.2 (Arriendo, Derecho de familia - alimentos, Propiedad intelectual - marcas) a +25.9 (Comparendos de tránsito).
+- Las mayores mejoras se concentran en categorías con lenguaje y estructura de respuesta más formulaica (Comparendos de tránsito +25.9, Educación/debido proceso +25.0, Garantías de consumo +24.2, Salud/EPS +21.7) — consistente con que el fine-tuning enseña sobre todo el formato y tono de respuesta del dataset, más que conocimiento jurídico nuevo (limitación ya documentada en la sección 2).
+- Aun con la mejora de +14.0 puntos, el promedio absoluto (17.5%) sigue siendo bajo en términos de similitud por carácter — coherente con que `difflib` es una heurística léxica estricta (penaliza fuerte cualquier diferencia de fraseo, aunque el contenido sea correcto) y no una medida de corrección jurídica. Esto refuerza por qué [M2](M2) introduce métricas más robustas (BLEU/ROUGE/BERTScore, LLM-as-a-Judge).
+- Evidencia completa: dashboard de W&B (sección 4) + notebook `colab/baseline_finetune.ipynb` (Pasos 1-4).
+
+### Nota técnica de reproducibilidad
+
+La primera corrida completa del notebook se interrumpió durante el Paso 3 (evaluación del modelo afinado) porque `prepare_model_for_kbit_training()` deja `gradient checkpointing` activo, lo que fuerza `use_cache=False` en `model.generate()`: sin *KV-cache*, cada token nuevo recalcula la atención sobre toda la secuencia desde cero, haciendo la generación varias veces más lenta y agotando la cuota de GPU gratuita de Colab a mitad de la evaluación. Se corrigió agregando, antes del Paso 3:
+
+```python
+model.gradient_checkpointing_disable()
+model.config.use_cache = True
+model.eval()
+```
+
+Con esta corrección, la segunda corrida completó los 201 ejemplos del Paso 3 sin cortes ni errores (`execution_count` 1 a 15 en orden, sin gaps) — los resultados de esta sección corresponden a esa corrida.
+
+### Próximos pasos
+
+- Completar [M2](M2): *evaluation harness* con métricas automáticas adicionales (BLEU/ROUGE/BERTScore), LLM-as-a-Judge, métrica específica del dominio jurídico y mitigación de sesgos, sobre el mismo conjunto de validación.
+- Guardar los archivos de resultados por ejemplo (`baseline_results.jsonl`, `finetuned_results.jsonl`, `comparacion_baseline_vs_finetuned.csv`) en Drive junto con el adaptador, para no depender del almacenamiento efímero de `/content` en evaluaciones futuras.
+- Evaluar si ampliar `LORA_TARGET_MODULES` a las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`, nota pendiente en la sección 4) mejora los resultados, dado el margen que aún queda frente al 100% de similitud.
 
 ---
 
