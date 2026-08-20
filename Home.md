@@ -49,7 +49,7 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 
 | Milestone | Descripción |
 |-----------|-------------|
-| [M1 - Preparación del Fine-Tuning](M1---Preparación-del-Fine-Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
+| [M1 - Preparación del Fine-Tuning](M1-‐-Preparación-del-Fine‐Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
 | **[M2 - Evaluación del Modelo](M2)** | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
 | **[M3 - Sistema RAG](M3)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation, técnicas avanzadas de recuperación, integración de herramientas externas y evaluación mediante RAGAS. |
 | **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
@@ -62,10 +62,10 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Fase | Estado |
 |------|--------|
 | Planeación | Completada |
-| Selección del modelo base | Completada — Qwen2.5-7B-Instruct ([detalle en M1](M1)) |
-| Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1)) |
-| Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1)) |
-| Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1)) |
+| Selección del modelo base | Completada — Qwen2.5-7B-Instruct ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
+| Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
+| Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
+| Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
 | Evaluación (M2) | Pendiente |
 | Implementación del sistema RAG | Pendiente |
 | Integración de componentes inteligentes | Pendiente |
