@@ -50,7 +50,7 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Milestone | Descripción |
 |-----------|-------------|
 | [M1 - Preparación del Fine-Tuning](M1-‐-Preparación-del-Fine‐Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
-| **[M2 - Evaluación del Modelo](M2)** | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
+| [M2 - Evaluación del Modelo](M2-‐-Evaluación-del-Modelo) | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
 | **[M3 - Sistema RAG](M3)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation, técnicas avanzadas de recuperación, integración de herramientas externas y evaluación mediante RAGAS. |
 | **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
 | **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
