@@ -66,7 +66,7 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
 | Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
 | Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
-| Evaluación (M2) | Pendiente |
+| Evaluación (M2) | Completada — juez 4.02→4.28 (1-5), similitud léxica 3.4%→18.5%, cumplimiento de no-inventar-citas 73.6%→100% ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
 | Implementación del sistema RAG | Pendiente |
 | Integración de componentes inteligentes | Pendiente |
 | Documentación final | Pendiente |
