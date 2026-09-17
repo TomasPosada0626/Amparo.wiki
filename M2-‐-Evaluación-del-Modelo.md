@@ -124,6 +124,8 @@ Los patrones se afinaron contra los casi-aciertos reales del dataset para evitar
 
 Este es el resultado más directamente ligado al principio duro del producto ("nunca debe inventar normas ni citar fuentes inexistentes", `PRODUCT.md`): el modelo base inventa una cita con forma de norma en aproximadamente 1 de cada 4 respuestas de validación; el modelo fine-tuneado no lo hace en ninguna de las 201. Es evidencia directa de que el fine-tuning enseñó ese comportamiento específico, no solo un parecido superficial de estilo.
 
+**Matiz importante (revisión posterior):** el 100% de cumplimiento del fine-tuned es, en buena parte, un resultado esperable y no solo un logro: el dataset de entrenamiento (sección 2 de [M1](M1-‐-Preparación-del-Fine‐Tuning)) **nunca** contiene una cita numerada en sus 1320 ejemplos gold, así que el modelo no tuvo ningún ejemplo positivo del que aprender a citar bien -- aprendió a no citar, que no es lo mismo que aprender a citar correctamente cuando sí corresponde. Esta métrica detecta la ausencia de fabricación, no la presencia de precisión jurídica; verificar si el modelo cita *correctamente* cuando una cita sí es procedente (y no solo si se abstiene) requeriría un corpus verificado -- tarea de M3 (RAG), fuera del alcance de este harness. El [eval set adversarial](#8-análisis-de-resultados) incluye un caso diseñado específicamente para poner a prueba esta tensión.
+
 ## 5. Mitigación de Sesgos
 
 ### Position Bias

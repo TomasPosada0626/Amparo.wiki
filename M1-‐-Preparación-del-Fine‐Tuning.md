@@ -294,20 +294,20 @@ Estos valores coinciden con la configuración propuesta en la sección 1 para `r
 
 ### Resultados del entrenamiento (evidencia en W&B)
 
-**Corrección (revisión posterior a la entrega):** esta sección citaba el run `f1g0r0ra`, pero el notebook realmente comiteado en el repo (`colab/baseline_finetune.ipynb`) corresponde a un run distinto, `nbxirzin` (link real impreso en la celda de `wandb.init`, output comiteado). Se corrige el link al run auditable; las métricas de la tabla de abajo (loss, accuracy, entropy, grad_norm, num_tokens) quedan pendientes de reverificar contra `nbxirzin` -- el notebook comiteado no imprime esos valores como texto (son widgets HTML de W&B, no capturables desde el `.ipynb`), así que no se pueden confirmar ni descartar solo leyendo el archivo. La comparación baseline vs. fine-tuned de las secciones 5 y 6, que sí viene impresa como texto plano en el notebook, ya se corrigió con los valores reales de `nbxirzin`.
+**Corrección (revisión posterior a la entrega):** esta sección citaba el run `f1g0r0ra`, pero el notebook realmente comiteado en el repo (`colab/baseline_finetune.ipynb`) corresponde a un run distinto, `nbxirzin` (link real impreso en la celda de `wandb.init`, output comiteado). Se corrigió el link al run auditable y se reverificaron las métricas de entrenamiento contra el summary real de `nbxirzin` en W&B -- resultaron prácticamente idénticas a las ya documentadas (diferencias solo de redondeo en el tercer decimal), así que la tabla de abajo queda confirmada, no solo heredada. La comparación baseline vs. fine-tuned de las secciones 5 y 6 sí tenía una discrepancia real y ya se corrigió con los valores reales de `nbxirzin`.
 
 Run **`lora-Qwen2.5-7B-Instruct`** (estado `Finished`), dashboard completo: https://wandb.ai/tomasposada67-universidad-eafit/amparo-legal-finetune/runs/nbxirzin
 
 | Métrica final | Valor |
 |---|---|
-| `train/loss` (último paso) | 0.687 |
+| `train/loss` (último paso) | 0.686 |
 | `train_loss` (promedio de todo el entrenamiento) | 0.870 |
 | `train/mean_token_accuracy` | 0.826 |
-| `train/entropy` | 0.725 |
-| `train/grad_norm` | 0.684 |
+| `train/entropy` | 0.727 |
+| `train/grad_norm` | 0.691 |
 | `train/num_tokens` procesados | 472,374 |
 
-*(Tabla pendiente de reverificar contra el run `nbxirzin` -- ver nota de corrección arriba.)*
+*(Valores confirmados directamente contra el summary de W&B del run `nbxirzin` -- 2026-09-17.)*
 
 **Curvas de entrenamiento (capturas de W&B):**
 
@@ -458,7 +458,7 @@ Evaluación del modelo ya afinado sobre el mismo conjunto de validación (201 ej
 ### Próximos pasos
 
 - ~~Completar M2~~ -- ya completo, ver [M2](M2).
-- Reverificar las métricas de la curva de entrenamiento (loss/accuracy/entropy/grad_norm, sección 4) contra el run `nbxirzin` realmente comiteado.
+- ~~Reverificar las métricas de la curva de entrenamiento contra `nbxirzin`~~ -- confirmadas, ver sección 4.
 - Incorporar ejemplos textuales reales (pregunta/esperado/baseline/fine-tuned) a las secciones 5 y 6, extraídos de la corrida de M2.
 - Subir el adaptador LoRA a Hugging Face Hub para que sea verificable sin acceso al Drive privado del proyecto (hoy solo vive en `MyDrive/Colab Notebooks/Amparo/amparo-lora-adapter`).
 - Evaluar si ampliar `LORA_TARGET_MODULES` a las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`, nota pendiente en la sección 4) mejora los resultados, dado el margen que aún queda frente al 100% de similitud.
