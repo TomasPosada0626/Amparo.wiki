@@ -130,14 +130,19 @@ Este es el resultado más directamente ligado al principio duro del producto ("n
 
 ### Position Bias
 
+**Corrección (revisión posterior a la entrega):** la versión anterior de esta sección concluía "flip rate 0% = sin evidencia de position bias", leyendo solo el agregado. Eso fue un error de análisis: no se revisó el detalle por-par (`PositionBiasReport.details`), que ya estaba en los datos desde la corrida original. Al revisarlo, el hallazgo real es otro y más importante.
+
 El diseño principal del juez es puntuación absoluta (no comparación lado a lado), así que el position bias clásico no aplica directamente. Para producir evidencia experimental real de todos modos, se agregó un sub-experimento aparte (`bias.run_position_bias_probe`): sobre una muestra de 30 pares baseline/fine-tuned, el juez decide dos veces cuál respuesta es mejor -- una vez en orden normal, otra con el orden invertido -- y se mide qué tan seguido el veredicto cambia solo por el orden.
 
 | | Resultado |
 |---|---:|
 | Pares evaluados | 30 |
 | Tasa de cambio de veredicto (*flip rate*) | 0.0% |
+| Veredicto en las 60 pasadas (30 pares × 2 órdenes) | **"baseline", las 60 veces** |
 
-Sobre esta muestra, el juez nunca cambió de veredicto al invertir el orden -- sin evidencia de position bias en este experimento.
+El flip rate de 0% es matemáticamente correcto, pero no significa "sin sesgo": significa que el juez **nunca cambió de opinión porque siempre eligió lo mismo** -- la respuesta baseline, en los 30 pares, en ambos órdenes (así que tampoco es un artefacto de "siempre dice A": al invertir el orden, el juez tuvo que decir literalmente lo contrario en términos de A/B para seguir señalando "baseline"). Esto contradice directamente la puntuación absoluta de la sección 3, donde el mismo juez le da 4.28 al fine-tuned contra 4.02 al baseline. Es evidencia real de auto-preferencia: el juez (el modelo base, sin fine-tuning) prefiere el estilo de su propia familia de modelo cuando compara directamente dos respuestas, aunque en una escala absoluta puntúe mejor al fine-tuned.
+
+**Contraste con un juez independiente (pendiente):** para no depender solo de la introspección del mismo modelo, se va a repetir este sondeo con un juez de otra familia (Groq, `llama-3.3-70b-versatile`, ver `tools/evaluation/external_judge.py`) sobre el mismo conjunto de pares -- esta sección se actualiza con esos resultados en cuanto se corra en Colab; por ahora el 30/30 queda documentado solo con el juez de la misma familia.
 
 ### Length Bias
 
@@ -162,7 +167,9 @@ Dado que el juez es el mismo modelo base (sin fine-tuning) que generó las respu
 | Umbral documentado | 0.10 |
 | ¿Se marca como sospechoso? | No |
 
-La divergencia queda por debajo del umbral documentado, así que no se marca como evidencia de sesgo. Es importante leer esto con matiz: el juez ve una mejora **menor**, no mayor, que la métrica independiente -- si hubiera un sesgo de auto-preferencia hacia el fine-tuned (misma familia de modelo), se esperaría lo contrario. Aun así, -0.088 está a poca distancia del umbral de 0.10, así que el resultado se interpreta como "sin evidencia fuerte de auto-preferencia" en esta corrida, no como una garantía descartada de forma definitiva.
+**Corrección (revisión posterior a la entrega):** esta prueba (comparar el gap del juez contra el gap de la métrica léxica) es una señal **indirecta** de auto-preferencia, y por sí sola no detectó nada por debajo del umbral. Pero el sondeo de position bias de arriba, que es una prueba **directa** (el juez comparando las dos respuestas cara a cara), sí encontró auto-preferencia real y fuerte: el juez -- que es el modelo base sin fine-tuning -- prefirió la respuesta baseline en los 30 pares, en los dos órdenes, a pesar de puntuar mejor al fine-tuned en escala absoluta (4.28 vs. 4.02). Estas dos pruebas miden cosas distintas y no se puede promediar una contra la otra: la prueba directa es la evidencia más fuerte y contradice la conclusión "no flagged" de la prueba indirecta.
+
+**Conclusión revisada:** sí hay evidencia de self-preference bias en el juez de la misma familia, detectada por comparación pairwise directa, no por la divergencia contra `similarity_pct`. La prueba de gap normalizado (tabla de arriba) queda documentada como lo que es -- una señal débil que no capturó el problema -- y no como una prueba de ausencia de sesgo. El juez externo (Groq, pendiente de correr) es el siguiente paso para saber si este patrón es especifico de que el juez comparte familia con el baseline, o si un juez independiente también prefiere el estilo del modelo base por alguna otra razón (ej. longitud, formalidad).
 
 ## 6. Reproducibilidad
 
@@ -229,14 +236,15 @@ Las respuestas fine-tuned son, en promedio, **3x más rápidas** (4.25s vs. 12.0
 - **Mejora consistente en las 24 de 24 categorías**, en todas las métricas automáticas, sin ninguna regresión -- no es un resultado mixto ni dependiente de qué métrica se mire.
 - **Eliminación casi total de citas legales inventadas** (73.6% → 100.0% de cumplimiento): el hallazgo más directamente ligado al principio duro del producto de no inventar normas, y el que mejor demuestra que el fine-tuning enseñó comportamiento, no solo estilo.
 - **Respuestas 3x más rápidas** en promedio (12.09s → 4.25s), reflejo de que también son más concisas.
-- **Sin sesgo de posición detectable** (0% de cambios de veredicto sobre 30 pares) y **sin evidencia fuerte de auto-preferencia del juez** (divergencia -0.088, bajo el umbral de 0.10).
 
 ### Debilidades identificadas
 
 - El **juez ve una mejora mucho más modesta** (+6%) que las métricas léxicas (+5x a +9x) -- una discrepancia real entre "calidad percibida" y "cercanía al estilo del dataset" que conviene tener presente al leer cualquiera de las dos métricas de forma aislada.
 - El baseline generó **4/201 respuestas que el juez no pudo parsear** (0 en fine-tuned) -- indicio menor de que las respuestas del modelo base a veces confunden al formato de evaluación esperado, probablemente por ser más largas o menos estructuradas.
-- La **divergencia de auto-preferencia (-0.088) está relativamente cerca del umbral documentado (0.10)** -- no se dispara la alerta, pero el margen no es amplio; no debería leerse como "sin sesgo" de forma categórica, sino como "sin evidencia fuerte" en esta corrida puntual.
+- **Auto-preferencia real detectada (corrección posterior a la entrega):** el sondeo de position bias (sección 5) mostró que el juez -- mismo modelo base que el baseline -- prefirió la respuesta baseline en los 30 pares probados, en los dos órdenes, a pesar de puntuarla peor en escala absoluta (4.02 vs. 4.28). La prueba de divergencia contra la métrica léxica (-0.088, bajo el umbral de 0.10) no detectó esto porque es una señal indirecta; la prueba pairwise directa sí lo hizo. Ver sección 5 para el detalle y el plan de contraste con un juez externo (Groq).
 - **Exact Match en 0% para ambos modelos** confirma que la métrica no aporta señal útil en esta tarea de respuesta libre -- se mantiene en el harness por completitud de la rúbrica, no porque discrimine calidad aquí.
+- **El 100% de cumplimiento de "no inventa citas" del fine-tuned es un resultado esperable, no solo un logro** (ver matiz en sección 4): el dataset de entrenamiento nunca contiene una cita numerada, así que el modelo aprendió a omitir, no necesariamente a citar bien cuando corresponde.
+- **El eval set de 201 ejemplos es el mismo split de validación de M1**, sin casos adversariales ni criterio de evaluación por ejemplo. Se incorporó un eval set propio (`data/eval_set.json`: 10 gold + 3 adversariales, cada uno con un criterio explícito) -- pendiente de correr en Colab; esta sección se actualiza con los resultados reales en cuanto esté esa corrida.
 
 ### Casos de éxito
 
@@ -248,7 +256,9 @@ Las mejoras más modestas en similitud léxica se dan en Préstamos informales y
 
 ### Conclusiones de la evaluación
 
-El fine-tuning de M1 cumplió su objetivo: mejora medible y consistente en las 24 categorías, con el resultado más relevante para el producto siendo la eliminación casi total de citas legales inventadas. La discrepancia entre el juez LLM y las métricas léxicas no es una señal de alarma -- es evidencia de que ambas miden cosas distintas (calidad percibida vs. fidelidad al estilo esperado) y de que el modelo base, siendo un instruct-model competente, ya partía de una calidad conversacional razonable aunque incumpliera el requisito específico de prudencia normativa. No hay en esta evaluación ningún hallazgo que sugiera repetir el fine-tuning de M1; el trabajo pendiente es hacia adelante: construir el sistema RAG de [M3](M3) para fundamentar las respuestas en fuentes verificadas reales, en vez de depender únicamente de lo aprendido durante el fine-tuning.
+El fine-tuning de M1 cumplió su objetivo: mejora medible y consistente en las 24 categorías, en métricas independientes del juez (BLEU/ROUGE/BERTScore/F1, similitud léxica, y la métrica de dominio jurídico), con el resultado más relevante para el producto siendo la eliminación casi total de citas legales inventadas. Ninguna de esas señales depende del LLM-as-a-judge, así que la conclusión de que el fine-tuning mejoró el modelo se sostiene independientemente del problema de auto-preferencia.
+
+Ese problema sí es real y hay que decirlo sin rodeos: el juez (misma familia que el modelo evaluado) prefirió la respuesta baseline en el 100% de una comparación pairwise directa (sección 5), lo que contradice su propia puntuación absoluta. Esto no invalida las métricas independientes, pero sí significa que **el número "4.28 vs. 4.02" del juez no debe leerse como una medida confiable y aislada de calidad** -- es la pieza de este harness que menos se puede tomar al pie de la letra sin el contraste de un juez externo (pendiente, Groq). No hay en esta evaluación ningún hallazgo que sugiera repetir el fine-tuning de M1; el trabajo pendiente es doble: construir el sistema RAG de [M3](M3) para fundamentar las respuestas en fuentes verificadas reales, y terminar de validar (o descartar) el juez con una familia de modelo independiente.
 
 ---
 
