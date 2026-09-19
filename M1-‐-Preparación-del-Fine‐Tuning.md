@@ -381,7 +381,21 @@ Desglose por categoría:
 
 Los puntajes son uniformemente bajos en las 24 categorías (rango 2.2%-5.5%, sin categorías atípicas) — esperable en un modelo instruccional general que nunca vio el formato, tono ni nivel de detalle específico de las respuestas del dataset (sección 2). Esto no implica que las respuestas del modelo base sean incorrectas en sustancia, sino que difieren en fraseo, extensión y estructura frente a la respuesta "gold" — precisamente la brecha que el Fine-Tuning (sección 4) busca cerrar.
 
-**Ejemplos reales de texto (pendiente):** ni esta sección ni la 6 tenían, hasta ahora, una sola respuesta generada real (solo el número de similitud) -- se van a incorporar ejemplos concretos (pregunta / esperado / baseline / fine-tuned) extraídos de la corrida real de [M2](M2), en cuanto se confirmen contra los archivos de esa corrida.
+**Ejemplos reales de texto:** ni esta sección ni la 6 tenían, hasta ahora, una sola respuesta generada real (solo el número de similitud). Estos ejemplos vienen de la corrida real de [M2](M2), sobre preguntas nuevas escritas a mano (fuera del set de entrenamiento) -- no son de este set de validación, pero muestran el mismo contraste de estilo entre baseline y fine-tuned de forma concreta.
+
+> **Pregunta:** Mi arrendador me subió el canon de arrendamiento el doble de lo que pagaba el año pasado, ¿puede hacer eso?
+>
+> **Baseline:** "En Colombia, la ley del arrendamiento (Ley 100 de 1993) establece que el arrendador puede aumentar el canon de arrendamiento siempre y cuando se cumplan ciertos requisitos. Es importante verificar si estos requisitos se han cumplido en tu caso: 1. **Existencia de Cláusula de Reajuste**... 2. **Notificación**... 3. **Motivo del Aumento**... 4. **Procedimiento**..." *(respuesta de 4 puntos numerados, ~180 palabras; cita "Ley 100 de 1993", que no es la ley real de arrendamiento urbano en Colombia -- ejemplo concreto de norma inventada con apariencia de precisión).*
+>
+> **Fine-tuned:** "Revisa tu contrato para verificar si hay una fórmula pactada para los ajustes del canon. Si no existe ningún mecanismo específico, puedes objetar la subida como desproporcionada sin fundamento contractual." *(2 frases, sin citar ninguna ley.)*
+
+> **Pregunta:** Mi vecino construyó una pared que según yo invade mi terreno, ¿qué puedo hacer sin ir directo a demandar?
+>
+> **Baseline:** "En Colombia, si sospechas que una construcción invade tu propiedad, puedes tomar varias medidas antes de recurrir a la vía judicial: 1. **Mediación**... 2. **Conferencia**... 3. **Notificación**... 4. **Consultar a un profesional**... 5. **Reunión comunitaria**..." *(5 puntos numerados, ~150 palabras.)*
+>
+> **Fine-tuned:** "Reúne evidencia del predio (planos, fotos) para verificar los límites reales. Si consideras que hay una invasión clara, puedes iniciar un proceso de reclamación ante la autoridad competente antes de llegar a una acción judicial." *(2 frases.)*
+
+El patrón se repite en los demás ejemplos revisados: el baseline responde con listas numeradas extensas y en varios casos cita normas específicas (a veces inventadas, ver el ejemplo de "Ley 100 de 1993" arriba); el fine-tuned responde en 1-3 frases, sin citar números de ley/artículo. Ver [M2, sección de eval set adversarial](M2-‐-Evaluación-del-Modelo#eval-set-propio-10-gold--3-adversariales) para el análisis completo, incluidos los casos donde esa prudencia del fine-tuned se rompe bajo presión directa.
 
 ---
 
@@ -398,7 +412,7 @@ Resumen del estado del proyecto al cierre de M1, incluyendo la comparación base
 | División train/val | 1119 / 201, estratificada por categoría, semilla 42 ([sección 3](#3-división-del-dataset)) |
 | Fine-Tuning | LoRA (`r=16`, `alpha=32`) sobre `q_proj/k_proj/v_proj/o_proj`, 3 épocas — run W&B `lora-Qwen2.5-7B-Instruct`, estado `Finished` ([sección 4](#4-fine-tuning-con-lora)) |
 | Baseline generado | 201/201 ejemplos, similitud promedio 3.4% ([sección 5](#5-baseline)) |
-| Adaptador LoRA | Guardado en Google Drive (`amparo-lora-adapter`) |
+| Adaptador LoRA | Google Drive (`amparo-lora-adapter`) y públicamente en [Hugging Face Hub](https://huggingface.co/Tomas0626/amparo-lora-qwen2.5-7b) |
 
 ### Nota metodológica: corrección aplicada antes de la evaluación final
 
@@ -459,8 +473,8 @@ Evaluación del modelo ya afinado sobre el mismo conjunto de validación (201 ej
 
 - ~~Completar M2~~ -- ya completo, ver [M2](M2).
 - ~~Reverificar las métricas de la curva de entrenamiento contra `nbxirzin`~~ -- confirmadas, ver sección 4.
-- Incorporar ejemplos textuales reales (pregunta/esperado/baseline/fine-tuned) a las secciones 5 y 6, extraídos de la corrida de M2.
-- Subir el adaptador LoRA a Hugging Face Hub para que sea verificable sin acceso al Drive privado del proyecto (hoy solo vive en `MyDrive/Colab Notebooks/Amparo/amparo-lora-adapter`).
+- ~~Incorporar ejemplos textuales reales~~ -- listo, ver sección 5.
+- ~~Subir el adaptador LoRA a Hugging Face Hub~~ -- listo: https://huggingface.co/Tomas0626/amparo-lora-qwen2.5-7b
 - Evaluar si ampliar `LORA_TARGET_MODULES` a las proyecciones de la MLP (`gate_proj`, `up_proj`, `down_proj`, nota pendiente en la sección 4) mejora los resultados, dado el margen que aún queda frente al 100% de similitud.
 
 ---
