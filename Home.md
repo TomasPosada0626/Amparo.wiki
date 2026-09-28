@@ -51,7 +51,7 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 |-----------|-------------|
 | [M1 - Preparación del Fine-Tuning](M1-‐-Preparación-del-Fine‐Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
 | [M2 - Evaluación del Modelo](M2-‐-Evaluación-del-Modelo) | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
-| **[M3 - Sistema RAG](M3)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation, técnicas avanzadas de recuperación, integración de herramientas externas y evaluación mediante RAGAS. |
+| **[M3 - Sistema RAG](M3-‐-Sistema-RAG-—-decisiones)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation (ingenuo + avanzado + agéntico), técnicas avanzadas de recuperación, integración de herramientas externas, optimización del prompt con DSPy y evaluación mediante RAGAS. |
 | **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
 | **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
 
@@ -67,6 +67,6 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
 | Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
 | Evaluación (M2) | Completada — juez 4.02→4.28 (1-5), similitud léxica 3.4%→18.5%, cumplimiento de no-inventar-citas 73.6%→100% ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
-| Implementación del sistema RAG | Pendiente |
+| Implementación del sistema RAG | Completada — ingenuo (S07) + avanzado hybrid/rerank (S08) + agéntico ReAct (S10) + optimización de prompt con DSPy, evaluado con RAGAS ([detalle en M3](M3-‐-Sistema-RAG-—-decisiones)) |
 | Integración de componentes inteligentes | Pendiente |
 | Documentación final | Pendiente |
