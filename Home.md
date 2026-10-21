@@ -2,31 +2,68 @@
 
 ## Descripción
 
-**Amparo** es un asistente jurídico basado en Inteligencia Artificial desarrollado para el dominio del derecho colombiano. El proyecto tiene como objetivo especializar un modelo de lenguaje mediante técnicas de Fine-Tuning y Retrieval-Augmented Generation (RAG), integrando herramientas de recuperación de información y metodologías de evaluación reproducibles para mejorar la calidad, precisión y fundamentación de las respuestas generadas.
+**Amparo** es un sistema de **triaje de acciones constitucionales colombianas**:
+lee el relato de una persona y decide **qué mecanismo le corresponde** —acción
+de tutela, acción popular, acción de cumplimiento, hábeas corpus o la vía
+judicial ordinaria— con el fundamento normativo que sostiene esa decisión.
 
-La documentación de esta wiki reúne todas las fases del desarrollo del proyecto, desde la selección del modelo base y la construcción del conjunto de datos hasta la evaluación del sistema, la integración de componentes inteligentes y la consolidación de los resultados finales.
+No es un asistente que responda consultas jurídicas abiertas, y la distinción
+importa: la salida es un bloque de cinco líneas con vocabulario cerrado
+—derecho, accionado, mecanismo, procedencia, pretensión—, no texto libre. Eso
+es lo que la hace medible.
+
+El trabajo del proyecto **no está en el modelo. Está en poder creer la cifra.**
+
+> **Los relatos del conjunto de evaluación son sintéticos, no expedientes.**
+> Nada de lo medido aquí autoriza a usar el sistema para orientar a una
+> persona real sobre su caso.
 
 ---
 
 # Objetivo General
 
-Diseñar, desarrollar y evaluar un asistente jurídico inteligente para el dominio legal colombiano mediante la especialización de modelos de lenguaje y la integración de técnicas modernas de recuperación de información, siguiendo principios de reproducibilidad, trazabilidad y buenas prácticas de ingeniería de software.
+Diseñar, desarrollar y evaluar un sistema de triaje constitucional para el
+dominio jurídico colombiano, especializando un modelo de lenguaje e integrando
+recuperación de información y un motor de reglas determinista, de modo que
+**cada cifra publicada pueda rastrearse hasta el artefacto que la produjo** y
+cada limitación quede escrita junto al número que la tiene.
 
 ---
 
 # Arquitectura General
 
-El sistema está compuesto por varios módulos que evolucionan durante el desarrollo del proyecto.
+El sistema reparte el trabajo entre el modelo y la ley, y ese reparto es la
+decisión de diseño central:
 
-- Modelo de Lenguaje (LLM)
-- Fine-Tuning mediante LoRA
-- Base de conocimiento jurídica
-- Sistema Retrieval-Augmented Generation (RAG)
-- Herramientas externas (Tool Use)
-- Módulo de evaluación
-- Interfaz de usuario
+```
+relato  ──►  extractor de HECHOS        (modelo de lenguaje)
+                    │
+                    ▼
+             motor de reglas            (art. 6 Decreto 2591 de 1991)
+                    │                    determinista, auditable
+                    ▼
+             mecanismo + fundamento     (vocabulario cerrado)
+```
 
-> **Nota:** El diagrama de arquitectura será incorporado una vez finalice el diseño del sistema.
+**El mecanismo no se predice: se calcula.** El art. 6 del Decreto 2591 de 1991
+es un árbol de decisión escrito en la ley, así que no se le pide a nadie —ni a
+una persona ni a un modelo— que lo adivine. El modelo responde **cuestiones de
+hecho** («¿existe otro medio judicial?», «¿continúa la vulneración?») y
+`src/reglas.py` recorre el árbol. El art. 9 de la Ley 393 de 1997 añade la
+subsidiariedad de la acción de cumplimiento.
+
+Componentes:
+
+| componente | qué hace | dónde |
+|---|---|---|
+| Motor de reglas | deriva el mecanismo y la procedencia del art. 6; rechaza codificaciones incoherentes | `src/reglas.py` |
+| Extractor de hechos | lee el relato y responde solo cuestiones de hecho | `src/sistema.py` |
+| Corpus normativo | artículos verificados contra la fuente oficial, con vigencia | `data/corpus.json` |
+| Recuperación | denso + léxico + fusión + reranking, con la estrategia elegida por una regla | `src/rag.py` |
+| Agente con herramientas | búsqueda de normas y cálculo de términos legales, con presupuesto | `src/agente.py` |
+| Harness de evaluación | tres dimensiones, intervalos bootstrap, estratos de fiabilidad | `src/harness.py`, `src/metricas.py` |
+| Juez automático | LLM-as-a-judge con cinco sondas sobre sí mismo | `src/juez.py` |
+| Corridas y sellos | huella del código, versión de los datos, artefactos fechados | `src/corridas.py` |
 
 ---
 
@@ -34,14 +71,49 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 
 | Categoría | Tecnologías |
 |-----------|-------------|
-| Lenguaje | Python |
-| Frameworks de IA | PyTorch, Hugging Face Transformers |
-| Fine-Tuning | PEFT, LoRA, TRL |
-| Backend | FastAPI |
-| Base de Datos | PostgreSQL |
-| Recuperación de Información | FAISS / pgvector *(por definir)* |
-| Contenedores | Docker |
-| Control de Versiones | Git, GitHub |
+| Lenguaje | Python 3.13 |
+| Modelo base | Qwen2.5-7B-Instruct |
+| Fine-tuning | PEFT / LoRA sobre `transformers.Trainer`, bf16 |
+| Recuperación densa | `intfloat/multilingual-e5-base` (sentence-transformers) |
+| Recuperación léxica | `rank_bm25` (BM25 Okapi) |
+| Reranking | `jinaai/jina-reranker-v2-base-multilingual` (CrossEncoder) |
+| Índice | en memoria, construido en cada corrida desde `data/corpus.json` |
+| Juez y agente | API de Groq · `openai/gpt-oss-120b` (function calling) |
+| Métricas | implementación propia (`src/metricas.py`, `src/ragas_eval.py`) |
+| Contraste | `ragas==0.2.15`, solo para comparar contra la métrica propia |
+| Entorno de ejecución | Google Colab (A100) + Google Drive |
+| Control de versiones | Git, GitHub |
+
+**Lo que el proyecto NO tiene, dicho a propósito:** no hay backend, ni base de
+datos, ni contenedores, ni interfaz de usuario. Son tres notebooks
+reproducibles y una librería en `src/`. El índice vectorial se reconstruye en
+cada corrida y no se persiste —con 69 fragmentos no hay nada que una base
+vectorial resuelva, y tenerla haría creer que el sistema está desplegado.
+
+---
+
+# Lo que hace distinto a este repositorio
+
+Tres cosas que vale la pena mirar antes que cualquier resultado.
+
+**1 · La etiqueta no se afirma: se deriva.** Cada caso del conjunto de
+evaluación declara qué mecanismo se esperaba, y si el motor de reglas no
+coincide **el caso se rechaza y no entra**. Unos hechos mal codificados
+producirían una etiqueta plausible y equivocada sin que nada lo delatara.
+
+**2 · Las etiquetas vienen con su fiabilidad.** No todas valen lo mismo, y el
+conjunto lo dice caso por caso en una escalera de cuatro niveles.
+`motor_de_reglas` significa **CONSISTENTE** con el árbol del art. 6, no
+**INDEPENDIENTE**: los hechos los codificó el mismo equipo que puso la
+etiqueta. Cada scorecard reporta las métricas partidas por ese estrato.
+
+**3 · Lo que no se puede concluir está escrito con su cifra.** `REPORTE.md` lo
+genera `data/reporte.py` leyendo los artefactos publicados, y su apéndice lista
+cada cifra con el archivo del que salió. La tesis central no está escrita a
+mano: la dicta la comparación de intervalos de confianza, así que **se retracta
+sola** si una corrida los mueve. Ya pasó: una corrida hizo que dos brazos
+dejaran de separarse y el reporte lo dijo, en lugar de seguir afirmando una
+ventaja que los datos ya no sostenían.
 
 ---
 
@@ -50,10 +122,22 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Milestone | Descripción |
 |-----------|-------------|
 | [M1 - Preparación del Fine-Tuning](M1-‐-Preparación-del-Fine‐Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
-| [M2 - Evaluación del Modelo](M2-‐-Evaluación-del-Modelo) | Implementación del harness de evaluación, métricas clásicas, LLM-as-a-Judge, métricas del dominio jurídico, mitigación de sesgos y análisis de resultados. |
-| **[M3 - Sistema RAG](M3-‐-Sistema-RAG-—-decisiones)** | Construcción del corpus jurídico, implementación del pipeline de Retrieval-Augmented Generation (ingenuo + avanzado + agéntico), técnicas avanzadas de recuperación, integración de herramientas externas, optimización del prompt con DSPy y evaluación mediante RAGAS. |
+| [M2 - Evaluación del Modelo](M2-‐-Evaluación-del-Modelo) | Harness de evaluación en tres dimensiones, métricas clásicas, LLM-as-a-Judge con cinco sondas sobre el juez, métricas del dominio jurídico y análisis de sesgos. |
+| [M3 - Sistema RAG](M3-‐-Sistema-RAG-—-decisiones) | Corpus jurídico verificado, chunking, cinco técnicas de recuperación con el delta medido, tool use, agente, métricas RAGAS y la comparación de los cuatro brazos. |
 | **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
 | **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
+
+> ### ⚠ Las páginas M1, M2 y M3 están pendientes de reescribir
+>
+> Esta página (Home) ya describe el proyecto vigente. Las tres páginas de
+> milestone todavía documentan una **versión anterior** del proyecto —otro
+> dataset, otra arquitectura y otras cifras— y se están reescribiendo contra
+> los artefactos de la corrida actual.
+>
+> **Hasta entonces, la fuente de verdad sobre resultados es
+> [`REPORTE.md`](https://github.com/TomasPosada0626/Amparo/blob/main/REPORTE.md),**
+> que se genera a partir de `results/` y no se escribe a mano. Si una cifra de
+> M1, M2 o M3 contradice a `REPORTE.md`, la del reporte es la buena.
 
 ---
 
@@ -62,11 +146,45 @@ El sistema está compuesto por varios módulos que evolucionan durante el desarr
 | Fase | Estado |
 |------|--------|
 | Planeación | Completada |
-| Selección del modelo base | Completada — Qwen2.5-7B-Instruct ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
-| Construcción del dataset | Completada — 1320 ejemplos, 24 categorías ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
-| Fine-Tuning | Completada — LoRA sobre Qwen2.5-7B-Instruct, run W&B `lora-Qwen2.5-7B-Instruct` ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
-| Evaluación (Baseline M1) | Completada — baseline 3.5% → fine-tuned 17.5% (+14.0 en las 24/24 categorías) ([detalle en M1](M1-‐-Preparación-del-Fine‐Tuning)) |
-| Evaluación (M2) | Completada — juez 4.02→4.28 (1-5), similitud léxica 3.4%→18.5%, cumplimiento de no-inventar-citas 73.6%→100% ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
-| Implementación del sistema RAG | Completada — ingenuo (S07) + avanzado hybrid/rerank (S08) + agéntico ReAct (S10) + optimización de prompt con DSPy, evaluado con RAGAS ([detalle en M3](M3-‐-Sistema-RAG-—-decisiones)) |
-| Integración de componentes inteligentes | Pendiente |
-| Documentación final | Pendiente |
+| Selección del modelo base | Completada — Qwen2.5-7B-Instruct, elegido por fertilidad del tokenizador sobre el dominio |
+| Corpus normativo | Completada — artículos verificados contra la fuente oficial, con vigencia y procedencia |
+| Construcción del dataset | Completada — etiquetas derivadas por el motor de reglas, con estrato de fiabilidad por caso |
+| Conjunto de evaluación | Completada — cada versión contiene a la anterior sin tocar un byte, con puente de comparación |
+| Revisión humana del gold | Completada — los casos nuevos revisados por abogado (`data/revision_abogado_v3.json`) |
+| Fine-Tuning (M1) | Completada — LoRA sobre Qwen2.5-7B-Instruct, con selección de checkpoint documentada |
+| Evaluación (M2) | Completada — tres dimensiones, juez con cinco sondas, sesgos medidos |
+| Sistema RAG y agente (M3) | Completada — cuatro brazos comparados sobre los mismos casos |
+| Validación humana del juez | **Pendiente** — el instrumental está listo (`data/validacion_juez.py`); falta que una persona puntúe |
+| Integración de componentes inteligentes (M4) | **Pendiente** |
+| Resultados y conclusiones (M5) | **Pendiente** |
+
+**Las cifras no se repiten en esta página a propósito.** Una wiki con números
+clavados queda obsoleta en la siguiente corrida y nadie se entera —que es justo
+el defecto que el resto del proyecto está construido para evitar, y que ya
+ocurrió aquí: esta tabla anunciaba durante semanas resultados de una versión
+del proyecto que ya no existía—. Los resultados vigentes están en
+[`REPORTE.md`](https://github.com/TomasPosada0626/Amparo/blob/main/REPORTE.md).
+
+---
+
+# Reproducir
+
+```bash
+pip install -r requirements.txt
+python -I reproducir.py
+```
+
+`reproducir.py` separa **lo que se reproduce sin GPU ni API** —el motor de
+reglas, las métricas, los intervalos, la validación de los datos— de lo que
+necesita una corrida completa, y lo dice en la salida en vez de dejarlo
+implícito.
+
+Las comprobaciones, por separado:
+
+```bash
+python -I src/autoprueba_integracion.py   # toda la fontanería, sin GPU ni API
+python -I data/auditar_notebooks.py       # orden de celdas, numeración y enganche
+python -I data/auditar_proyecto.py        # coherencia entre capas
+python -I data/autoprueba_reporte.py      # que la prosa del reporte siga a sus artefactos
+python -I data/verificar_entrega.py       # que los artefactos sean del mismo experimento
+```
