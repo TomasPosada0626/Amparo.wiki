@@ -127,17 +127,15 @@ ventaja que los datos ya no sostenían.
 | **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
 | **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
 
-> ### ⚠ Las páginas M1, M2 y M3 están pendientes de reescribir
+> **Las páginas M1, M2 y M3 documentan la corrida del 2026-10-21**
+> (`m1/20261021T115654Z`, `m2/20261021T124137Z`, `m3/20261021T140413Z`), y
+> cada una lo declara en su cabecera.
 >
-> Esta página (Home) ya describe el proyecto vigente. Las tres páginas de
-> milestone todavía documentan una **versión anterior** del proyecto —otro
-> dataset, otra arquitectura y otras cifras— y se están reescribiendo contra
-> los artefactos de la corrida actual.
->
-> **Hasta entonces, la fuente de verdad sobre resultados es
+> **La fuente de verdad sobre resultados es
 > [`REPORTE.md`](https://github.com/TomasPosada0626/Amparo/blob/main/REPORTE.md),**
 > que se genera a partir de `results/` y no se escribe a mano. Si una cifra de
-> M1, M2 o M3 contradice a `REPORTE.md`, la del reporte es la buena.
+> M1, M2 o M3 lo contradice, la del reporte es la buena — esta wiki se escribe
+> a mano y por tanto puede caducar; el reporte no.
 
 ---
 
@@ -154,7 +152,7 @@ ventaja que los datos ya no sostenían.
 | Fine-Tuning (M1) | Completada — LoRA sobre Qwen2.5-7B-Instruct, con selección de checkpoint documentada |
 | Evaluación (M2) | Completada — tres dimensiones, juez con cinco sondas, sesgos medidos |
 | Sistema RAG y agente (M3) | Completada — cuatro brazos comparados sobre los mismos casos |
-| Validación humana del juez | **Pendiente** — el instrumental está listo (`data/validacion_juez.py`); falta que una persona puntúe |
+| Validación humana del juez | Completada — un abogado calificó 25 respuestas con la misma rúbrica ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
 | Integración de componentes inteligentes (M4) | **Pendiente** |
 | Resultados y conclusiones (M5) | **Pendiente** |
 
