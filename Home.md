@@ -124,7 +124,7 @@ ventaja que los datos ya no sostenían.
 | [M1 - Preparación del Fine-Tuning](M1-‐-Preparación-del-Fine‐Tuning) | Selección y justificación del modelo base, construcción y documentación del dataset, entrenamiento mediante LoRA y establecimiento del baseline. |
 | [M2 - Evaluación del Modelo](M2-‐-Evaluación-del-Modelo) | Harness de evaluación en tres dimensiones, métricas clásicas, LLM-as-a-Judge con cinco sondas sobre el juez, métricas del dominio jurídico y análisis de sesgos. |
 | [M3 - Sistema RAG](M3-‐-Sistema-RAG-—-decisiones) | Corpus jurídico verificado, chunking, cinco técnicas de recuperación con el delta medido, tool use, agente, métricas RAGAS y la comparación de los cuatro brazos. |
-| **[M4 - Integración de Componentes Inteligentes](M4)** | Integración de componentes inteligentes dentro de la arquitectura del sistema, justificación del patrón de integración seleccionado y evaluación de su impacto. |
+| [M4 - Componente visual](M4-‐-Componente-visual-—-decisiones) | El sistema ya ve: un VLM (Qwen2-VL-2B, patrón *input*) lee la foto de un documento jurídico, extrae hechos y los entrega al M3 real, que decide con el motor de reglas. Eval set con documentos sintéticos, delta medido con y sin imagen, y dónde falla. |
 | **[M5 - Resultados y Conclusiones](M5)** | Consolidación de resultados, análisis final del sistema, limitaciones identificadas, conclusiones y trabajo futuro. |
 
 > **Las páginas M1, M2 y M3 documentan la corrida del 2026-10-21**
@@ -153,7 +153,7 @@ ventaja que los datos ya no sostenían.
 | Evaluación (M2) | Completada — tres dimensiones, juez con cinco sondas, sesgos medidos |
 | Sistema RAG y agente (M3) | Completada — cuatro brazos comparados sobre los mismos casos |
 | Validación humana del juez | Completada — un abogado calificó 25 respuestas con la misma rúbrica ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
-| Integración de componentes inteligentes (M4) | **Pendiente** |
+| Componente visual (M4) | Integrado — VLM enchufado al brazo 4 de M3; falta la corrida oficial de punta a punta en Colab ([detalle en M4](M4-‐-Componente-visual-—-decisiones)) |
 | Resultados y conclusiones (M5) | **Pendiente** |
 
 **Las cifras no se repiten en esta página a propósito.** Una wiki con números
