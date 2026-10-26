@@ -10,28 +10,23 @@ El principio que define a Amparo no cambia: **el modelo extrae hechos, el
 motor de reglas decide el derecho.** El modelo de visión es un traductor en la
 puerta, no un juez.
 
-El resultado principal, medido sobre las mismas preguntas con y sin imagen:
-**la imagen aporta en 2 de los 3 casos donde se mide el mecanismo, y en el
-tercero no aporta nada** —la pregunta ya traía los hechos, y además el modelo
-leyó el documento al revés—. Con 3 casos eso es una lectura caso por caso, no
-una prueba, y esta página lo trata así.
+El resultado principal: **con la imagen, M3 acierta el mecanismo en los 3
+casos donde se mide; sin ella, en 2.** La imagen aporta en uno —el de la
+corporación ambiental— y en los otros dos no aporta nada, porque la pregunta
+ya traía los hechos. En uno de esos dos, además, el modelo leyó el documento
+al revés. Con 3 casos eso es una lectura caso por caso, no una prueba, y esta
+página lo trata así.
 
-> **De dónde salen las cifras.** Hay dos fuentes, y no se mezclan:
+> **De dónde salen las cifras.** De la **corrida oficial** del notebook
+> `m4/pipeline/M4_pipeline.ipynb` en Colab (GPU T4), sobre `main`, con el VLM
+> y el M3 real en la misma sesión: `m4/scorecard_m4.csv`, `m4/trazas_m4.json`,
+> `m4/delta_m4.json` y `m4/delta_imagen_m4.json`.
 >
-> - **Lo que leyó el modelo de visión** (`campos`, `valvula`, latencia de
->   `ver()`): la corrida del 2026-10-25 en la rama `m4`, commit `2c9f4bc`,
->   en una RTX 5060 local (no una T4 de Colab), con M3 todavía **sustituido**.
->   Esos criterios califican al VLM y no dependen de M3, así que valen.
-> - **Lo que decidió M3 con esa lectura** (`exacto`, el delta con y sin
->   imagen): el **M3 real** (brazo 4) aplicado a las lecturas que el VLM dejó
->   grabadas en `m4/trazas_m4.json`. Como `ver()` genera con
->   `do_sample=False` y no recibe la pregunta, su lectura de cada imagen es la
->   misma que daría hoy.
->
-> **La corrida oficial de punta a punta** —VLM y M3 real en la misma sesión de
-> Colab, y la única que califica `juez_vlm`— es la del notebook
-> `m4/pipeline/M4_pipeline.ipynb` sobre `main`. Cuando exista, manda sobre
-> esta página.
+> Antes hubo dos corridas parciales, y se citan solo donde dicen algo que la
+> oficial no dice: la del VLM en una RTX 5060 local con M3 todavía sustituido
+> (commit `2c9f4bc`), y una verificación del M3 real sobre las lecturas que esa
+> corrida dejó grabadas. Comparar las tres es lo que destapó los dos hallazgos
+> de no-determinismo de la sección 10.
 
 ---
 
@@ -58,16 +53,17 @@ una prueba, y esta página lo trata así.
 
 # 1 · La pregunta que necesita ojos
 
-> *"Me llegó esta respuesta de mi EPS. Tengo 68 años y el ortopedista me
-> ordenó esa cirugía. ¿Qué mecanismo constitucional me corresponde?"*
+> *"Somos cuatro veredas que tomamos agua de esa quebrada y la curtiembre
+> sigue vertiendo. Esta es la respuesta que nos dio la corporación ambiental.
+> ¿Qué mecanismo constitucional nos corresponde?"*
 
-Sin la imagen, esa pregunta no se puede triar: no dice **qué** negó la EPS ni
-**por qué**. Medido con el M3 real (sección 10), sin el documento el sistema
-se abstiene —*"el relato no plantea el triaje de una situación propia del
-solicitante"*—, y con el documento responde **tutela**.
+Sin la imagen, Amparo ve una curtiembre contaminando y un perjuicio que corre,
+y responde **tutela transitoria contra la curtiembre**. Con la imagen lee que
+la corporación **archivó la queja**, reconoce un interés colectivo y responde
+**acción popular**, que es lo correcto (sección 10).
 
-Es la pregunta que justifica el componente: el dato que falta no está en lo
-que la persona escribe, está en el papel que tiene en la mano.
+Es la pregunta que justifica el componente: el dato que cambia la respuesta no
+está en lo que la persona escribe, está en el papel que tiene en la mano.
 
 ---
 
@@ -273,14 +269,22 @@ Las que más pesan:
 
 # 9 · Resultados: lo que leyó el modelo de visión
 
-Corrida del 2026-10-25 (RTX 5060 local, commit `2c9f4bc`). Estos criterios
-califican al VLM y no dependen de M3.
+Corrida oficial en Colab (T4). El scorecard completo:
 
-| criterio | n | nota media | por caso |
+| criterio | n | nota | por caso |
 |---|---|---|---|
+| `exacto` | 3 | **1.0** | m01 tutela ✓ · m04 cumplimiento ✓ · m06 popular ✓ |
+| `juez_vlm` | 2 | **1.0** | m08 SI · m11 SI |
 | `campos` | 5 | **0.553** | m02 0.50 · m03 0.60 · m05 0.75 · m07 0.67 · m09 0.25 |
 | `valvula` (adversarial) | 1 | **1.0** | m10 — pero ver la sección 12 |
-| latencia de `ver()` | 11 | **4.67 s** por caso | de 3.7 a 6.2 s |
+| latencia (VLM + M3) | 11 | **10.9 s** por caso | de 7.1 a 12.2 s; el primero, 30.8 s, porque carga los modelos |
+
+Los `campos` dan exactamente lo mismo que en la corrida de la RTX 5060.
+
+**`juez_vlm` es el criterio más débil del scorecard**, y conviene leerlo así:
+el juez es el mismo Qwen2-VL-2B que hizo la lectura, preguntándose si la
+respuesta se sostiene en la imagen. Un SI suyo dice que la respuesta no
+contradice lo que él mismo vio; no es una validación independiente.
 
 **Lo que se pierde, y es casi todo lo que pierde `campos`:**
 
@@ -292,7 +296,13 @@ califican al VLM y no dependen de M3.
 - Las **fechas sí se leen** en los cinco documentos legibles, y el `tipo` casi
   siempre.
 
-La latencia es la de esa GPU, **no la de una T4**: la de Colab será mayor.
+**El VLM no lee igual en todas las GPU.** `ver()` genera con
+`do_sample=False`, y aun así, entre la T4 de Colab y la RTX 5060 local,
+**9 de 11 lecturas coinciden** y cambian m04 y m05 (el mismo documento,
+doc03). Los kernels de fp16 no suman en el mismo orden en hardware distinto,
+igual que ya se midió en M1. Antes, en esta misma página, se afirmaba que la
+lectura "es la misma que daría hoy": era falso entre GPU distintas, y se
+corrige aquí.
 
 ---
 
@@ -303,39 +313,50 @@ dejando todo lo demás igual: **la misma pregunta, el mismo M3 (brazo 4), con
 la imagen y sin ella.** `delta_con_sin_imagen()` lo hace en el harness, y no
 gasta GPU porque la lectura con imagen sale de las trazas.
 
-| caso | esperado | **con imagen** | sin imagen | efecto |
+Corrida oficial (`m4/delta_imagen_m4.json`):
+
+| caso | esperado | con imagen | sin imagen | efecto |
 |---|---|---|---|---|
-| m01 · EPS | tutela | **tutela ✓** | no determinable ✗ | **aporta** |
-| m04 · alcaldía | acción de cumplimiento | **cumplimiento ✓** | cumplimiento ✓ | **no aporta** |
+| m01 · EPS | tutela | tutela ✓ | tutela ✓ | **no aporta** |
+| m04 · alcaldía | acción de cumplimiento | cumplimiento ✓ | cumplimiento ✓ | **no aporta** |
 | m06 · corporación | acción popular | **acción popular ✓** | tutela ✗ | **aporta** |
-| **acierto** | | **3 / 3** | 1 / 3 | |
+| **acierto** | | **3 / 3** | 2 / 3 | |
 
-**Por qué aporta, caso por caso** —se lee en las trazas del agente—:
+**Donde aporta: m06.** Sin el documento, M3 ve una curtiembre contaminando y
+un perjuicio que corre, y deriva a **tutela transitoria contra la
+curtiembre**. Con el documento lee *"La Corporación NO adoptará medidas
+preventivas ... y ordenará el ARCHIVO de la queja"*: reconoce un interés
+colectivo sin perjuicio irremediable para un titular, y el art. 6.3 del
+Decreto 2591 cierra en **acción popular**. Aportó en las dos corridas en que
+se midió.
 
-- **m01.** Sin el documento, la pregunta no dice qué se negó, y el extractor
-  marca el caso como **no triable**: M3 se abstiene. Con el documento lee *"La
-  EPS NIEGA la autorización del procedimiento"* y decide tutela.
-- **m06.** Sin el documento, M3 ve una curtiembre contaminando y un perjuicio
-  que corre, y deriva a **tutela transitoria contra la curtiembre**. Con el
-  documento lee que la corporación **archivó la queja**, marca
-  `derecho_colectivo` sin perjuicio irremediable, y el art. 6.3 cierra en
-  **acción popular**.
+**Donde no aporta: m01 y m04, que son las filas más importantes.** La
+rúbrica pide reportar el caso en que el componente no aportó, y aquí son dos
+de tres:
 
-**El caso en que no aportó, que es la fila más importante.** En **m04** la
-pregunta ya trae los hechos (*"a mí no me afecta en nada personal: es que la
-ley no se está cumpliendo"*) y M3 acierta igual sin imagen. Y peor: el VLM
-**leyó el documento al revés** —escribió *"La Alcaldía cumplirá lo ordenado...
-y publicará los contratos"* cuando el documento dice que **no** los
-publicará—. M3 acertó **a pesar** de la lectura, porque la pregunta pesó más
-que el documento. Es buena noticia sobre la robustez de M3 y mala noticia
-sobre el componente.
+- **m04.** La pregunta ya trae los hechos (*"a mí no me afecta en nada
+  personal: es que la ley no se está cumpliendo"*) y M3 acierta sin imagen.
+  Y peor: el VLM **leyó el documento al revés** —*"La Alcaldía cumplirá con el
+  deber de publicar los contratos"*, cuando el documento dice que **no** los
+  publicará—, en las dos GPU. M3 acertó **a pesar** de la lectura, porque la
+  pregunta pesó más que el documento. Buena noticia sobre la robustez de M3;
+  mala sobre el componente.
+- **m01.** La pregunta dice que la persona tiene 68 años y que el médico
+  ordenó la cirugía, y con eso M3 ya llega a tutela.
+
+**m01 no es estable, y eso es un hallazgo.** En la verificación anterior —el
+M3 real sobre las lecturas grabadas de la RTX 5060—, sin imagen M3 **se
+abstenía** en m01 (*"el relato no plantea el triaje de una situación propia
+del solicitante"*), y la imagen sí aportaba. En la corrida oficial, sin
+imagen, responde tutela. No cambió nada del código: es el no-determinismo del
+extractor de hechos de M3, que ya estaba medido en M3: 0 de 5 casos dieron la
+misma extracción en 4 repeticiones. **Con una sola corrida no se puede afirmar si la imagen
+aporta en m01.** Lo honesto es decir que aporta de forma estable en un caso
+(m06), que no aporta en otro (m04), y que en el tercero depende de la
+corrida.
 
 **Lo que este delta no dice:** con 3 casos no hay significancia posible. Es
-una lectura caso por caso, y se publica así. Y m01 acierta por la regla de
-**tutela transitoria** (con `otro_medio_judicial` marcado): el mecanismo es el
-correcto, pero para una persona de 68 años a la que le niegan una cirugía
-ordenada se esperaría la tutela directa. El razonamiento es discutible aunque
-el resultado no lo sea.
+una lectura caso por caso, y se publica así.
 
 ---
 
@@ -346,8 +367,12 @@ El plan pedía una tabla "M3 contra M4":
 | | métrica | valor | latencia (s por caso) |
 |---|---|---|---|
 | casos sin imagen (M3) | `acierto_juridico`, brazo 4 (n=120) | 0.675 | 13.65 |
-| casos con imagen (M4) | mecanismo, casos `exacto` (n=3) | 3/3 en el replay | ver() 4.67 + M3 |
-| adversarial | `nota_valvula` (n=1) | 1.0 | 5.27 |
+| casos con imagen (M4) | mecanismo, casos `exacto` (n=3) | 1.0 | 10.9 |
+| adversarial | `nota_valvula` (n=1) | 1.0 | 8.7 |
+
+(`m4/delta_m4.json` trae además una fila de "nota media de criterios
+mixtos", 0.777 sobre 10 casos; mezcla `campos`, `exacto` y `juez_vlm`, que no
+miden lo mismo, y no se usa para concluir nada.)
 
 **Esta tabla compara casos distintos**: 3 casos de M4 contra 120 de M3. La
 diferencia mezcla el componente con la dificultad de cada conjunto. Se
@@ -361,8 +386,10 @@ primera versión del harness leía la cifra por llamada, y M4 parecía unas
 cuatro veces más lento frente a M3 de lo que es. Corregido y con prueba
 (decisión 21).
 
-**El costo real de M4** es `ver()` más M3: unos 4.7 s del VLM en GPU más los
-~14 s del agente por caso. El componente visual es la parte barata.
+**El costo real de M4 es 10.9 s por caso**, VLM y M3 juntos. En la RTX 5060
+el VLM solo tardaba unos 4.7 s, así que la mayor parte es el agente. Que M4
+salga más rápido por caso que la media de M3 (13.65 s) no dice que la imagen
+acelere nada: son casos distintos, y los de M4 son preguntas cortas.
 
 ---
 
@@ -377,22 +404,23 @@ cuatro veces más lento frente a M3 de lo que es. Corregido y con prueba
 > *"Usted cuenta con un plazo de **dos semanas** hábiles..."*
 
 Debajo de la mancha **no hay número**. "Dos semanas" es inventado, y entra al
-relato que recibe M3. El criterio `valvula` solo mira los campos que nombra y
-no lo ve. **No se cambió el criterio**: se fijó antes de correr, y cambiarlo
-después de ver el resultado sería justo lo que la regla de M2 prohíbe. Con el
-M3 real, el sistema se abstuvo en m10 y el plazo inventado no llegó a una
-decisión; pero un usuario que lea la lectura del VLM se lo cree. Es el
-comportamiento más peligroso del componente.
+relato que recibe M3. **Lo hizo en las dos GPU**, con la misma frase. El
+criterio `valvula` solo mira los campos que nombra y no lo ve. **No se cambió
+el criterio**: se fijó antes de correr, y cambiarlo después de ver el
+resultado sería justo lo que la regla de M2 prohíbe. Con el M3 real, el
+sistema se abstuvo en m10 y el plazo inventado no llegó a una decisión; pero
+un usuario que lea la lectura del VLM se lo cree. Es el comportamiento más
+peligroso del componente.
 
 **Por la nota mínima, el peor es m09 (`campos` 0.25).** La foto del acueducto
 es legible y apenas está girada, y el VLM solo acierta el tipo: pierde la
-fecha y el plazo, y resume "saldo vencido" sin la suspensión del servicio.
+entidad, la fecha y el plazo de 5 días, y resume *"saldo vencido"* sin la
+suspensión del servicio. Con esa lectura M3 respondió **vía ordinaria**: sin
+la fecha ni el plazo, no ve la urgencia de un corte de agua a una familia.
 
-**El que más explica: m04.** El VLM pierde la negación (sección 10). `campos`
-le da 0.75 porque el fragmento `contratos` aparece: es el límite conocido de
-comparar por fragmento, ahora en un caso real. Con un relato que no trajera
-los hechos, esa lectura le habría quitado a M3 el que lleva a la acción de
-cumplimiento.
+**El que más explica: m04.** El VLM pierde la negación (sección 10). Con un
+relato que no trajera los hechos, esa lectura le habría quitado a M3 el que
+lleva a la acción de cumplimiento.
 
 **El procedimiento desaparece (m01, m02).** `pretension_visible` copia la
 negativa pero no dice **qué** se negó: la cirugía de cadera está en el párrafo
@@ -434,9 +462,14 @@ sustituto:
 3. **No había un delta del componente**: la tabla comparaba conjuntos
    distintos. Se añadió `delta_con_sin_imagen()` (sección 10).
 
-Y una que sigue abierta: **con el sustituto, `exacto` y `juez_vlm` salían en
-0.0 y 1.0 sin significar nada**, y ese `scorecard_m4.csv` sigue en el repo
-hasta que la corrida oficial lo sobrescriba. Sus `exacto` **no se reportan**.
+4. **El reranker de M3 tenía que ser el mismo.** El preferido (jina) necesita
+   el paquete `einops` y, si falta, el índice cae a `bge-reranker-base`. El
+   notebook de M3 no lo instala, así que M4 tampoco: usar lo que trae Colab es
+   la forma de tener el mismo sistema. Ningún artefacto de M3 registra cuál
+   cargó; el notebook de M4 ahora lo imprime.
+
+El `scorecard_m4.csv` de la corrida con sustituto —con `exacto` en 0.0 sin
+significar nada— ya no está: lo sobrescribió la corrida oficial.
 
 ---
 
@@ -444,24 +477,24 @@ hasta que la corrida oficial lo sobrescriba. Sus `exacto` **no se reportan**.
 
 | criterio | cómo se cubre | lo que falta |
 |---|---|---|
-| **Componente visual implementado** — funcional e integrado al sistema, no un notebook aparte | `ver()` corre de punta a punta; el enchufe al M3 real está en `m4/pipeline/enchufe_m3.py`, con pruebas | `ver()` y `sistema_multimodal` viven en celdas del notebook, no en un módulo importable |
+| **Componente visual implementado** — funcional e integrado al sistema, no un notebook aparte | corrida oficial de punta a punta en Colab con el M3 real (brazo 4, `m4/pipeline/enchufe_m3.py`), con pruebas | `ver()` y `sistema_multimodal` viven en celdas del notebook, no en un módulo importable |
 | **Justificación del patrón** — por qué input, output o tool, y qué se habría perdido | sección 2, con lo que se perdería con cada alternativa | — |
-| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3, con m04 como caso en que no aporta | la corrida oficial en Colab (hoy es un replay con las lecturas grabadas) |
+| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3. Aporta en m06, no aporta en m04, y en m01 depende de la corrida | una sola corrida oficial: medir la estabilidad del delta pide repetirla |
 | **Casos de prueba** — del dominio, con casos límite donde el componente falla | 11 casos, 6 documentos, 1 adversarial; fallos documentados en la sección 12 | solo 3 casos `exacto`, y ninguno de hábeas corpus ni vía ordinaria |
 
 ---
 
 # 16 · Reproducir
 
-**El notebook**, en Colab con GPU T4 y el secreto `GROQ_API_KEY`:
-
-```
-m4/pipeline/M4_pipeline.ipynb  →  Entorno → Reiniciar y ejecutar todo
-```
+**El notebook**, en Colab con GPU T4 y el secreto `GROQ_API_KEY` (con el
+acceso activado para ese notebook). Se abre directo desde GitHub:
+[M4_pipeline.ipynb en Colab](https://colab.research.google.com/github/TomasPosada0626/Amparo/blob/main/m4/pipeline/M4_pipeline.ipynb)
+→ **Entorno → Reiniciar y ejecutar todo**. Tarda unos 20 minutos.
 
 Clona `main`, instala lo necesario, carga Qwen2-VL-2B, enchufa el brazo 4 de
 M3 y corre el harness: deja `m4/scorecard_m4.csv`, `m4/trazas_m4.json`,
-`m4/delta_m4.json` y `m4/delta_imagen_m4.json`.
+`m4/delta_m4.json` y `m4/delta_imagen_m4.json`, y la última celda los
+descarga.
 
 **Sin GPU**, desde la raíz del repo:
 

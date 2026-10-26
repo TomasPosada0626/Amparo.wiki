@@ -153,7 +153,7 @@ ventaja que los datos ya no sostenían.
 | Evaluación (M2) | Completada — tres dimensiones, juez con cinco sondas, sesgos medidos |
 | Sistema RAG y agente (M3) | Completada — cuatro brazos comparados sobre los mismos casos |
 | Validación humana del juez | Completada — un abogado calificó 25 respuestas con la misma rúbrica ([detalle en M2](M2-‐-Evaluación-del-Modelo)) |
-| Componente visual (M4) | Integrado — VLM enchufado al brazo 4 de M3; falta la corrida oficial de punta a punta en Colab ([detalle en M4](M4-‐-Componente-visual-—-decisiones)) |
+| Componente visual (M4) | Completada — VLM enchufado al brazo 4 de M3 y corrida oficial en Colab; el delta con y sin imagen está medido ([detalle en M4](M4-‐-Componente-visual-—-decisiones)) |
 | Resultados y conclusiones (M5) | **Pendiente** |
 
 **Las cifras no se repiten en esta página a propósito.** Una wiki con números
