@@ -22,6 +22,11 @@ página lo trata así.
 > y el M3 real en la misma sesión: `m4/scorecard_m4.csv`, `m4/trazas_m4.json`,
 > `m4/delta_m4.json` y `m4/delta_imagen_m4.json`.
 >
+> **Tras la revisión docente** (PR #15 y #16, sección 17) se corrigieron dos
+> cifras de esta página —a qué caso corresponden los 30.8 s y cuántas veces
+> aportó la imagen en m06— y el componente pasó a un módulo importable con la
+> respuesta en tres bloques.
+>
 > Antes hubo dos corridas parciales, y se citan solo donde dicen algo que la
 > oficial no dice: la del VLM en una RTX 5060 local con M3 todavía sustituido
 > (commit `2c9f4bc`), y una verificación del M3 real sobre las lecturas que esa
@@ -48,6 +53,7 @@ página lo trata así.
 - [14 · Lo que se corrigió al conectar M3](#14--lo-que-se-corrigió-al-conectar-m3)
 - [15 · La rúbrica, criterio por criterio](#15--la-rúbrica-criterio-por-criterio)
 - [16 · Reproducir](#16--reproducir)
+- [17 · La revisión docente y el Demo Day](#17--la-revisión-docente-y-el-demo-day)
 
 ---
 
@@ -118,6 +124,10 @@ def sistema_multimodal(pregunta, imagen=None):
     relato = pregunta + "\n\nDATOS DEL DOCUMENTO ADJUNTO:\n" + contexto
     return responder_m3(relato)                     # M3 intacto
 ```
+
+Desde la revisión docente esto ya no vive en una celda: está en
+`m4/pipeline/multimodal.py`, copiado literalmente de la corrida oficial, y
+el notebook y la demo lo importan (sección 17).
 
 **`src/` no se toca: se importa.** No es una preferencia. `src/` es la huella
 de código del proyecto —`corridas.version_codigo()` hashea sus bytes— y un
@@ -277,9 +287,12 @@ Corrida oficial en Colab (T4). El scorecard completo:
 | `juez_vlm` | 2 | **1.0** | m08 SI · m11 SI |
 | `campos` | 5 | **0.553** | m02 0.50 · m03 0.60 · m05 0.75 · m07 0.67 · m09 0.25 |
 | `valvula` (adversarial) | 1 | **1.0** | m10 — pero ver la sección 12 |
-| latencia (VLM + M3) | 11 | **10.9 s** por caso | de 7.1 a 12.2 s; el primero, 30.8 s, porque carga los modelos |
+| latencia (VLM + M3) | 11 | **mediana 8.7 s** por caso (media 10.9 s) | el más lento es **m02, 30.8 s**: pagó la carga de los modelos; sin él, mediana 8.4 s y media 8.9 s |
 
 Los `campos` dan exactamente lo mismo que en la corrida de la RTX 5060.
+
+*Corrección:* esta página atribuía los 30.8 s al primer caso, m01, que tardó
+7.6 s. Los 30.8 s son de **m02**. Lo señaló la revisión docente (H1).
 
 **`juez_vlm` es el criterio más débil del scorecard**, y conviene leerlo así:
 el juez es el mismo Qwen2-VL-2B que hizo la lectura, preguntándose si la
@@ -327,8 +340,13 @@ un perjuicio que corre, y deriva a **tutela transitoria contra la
 curtiembre**. Con el documento lee *"La Corporación NO adoptará medidas
 preventivas ... y ordenará el ARCHIVO de la queja"*: reconoce un interés
 colectivo sin perjuicio irremediable para un titular, y el art. 6.3 del
-Decreto 2591 cierra en **acción popular**. Aportó en las dos corridas en que
-se midió.
+Decreto 2591 cierra en **acción popular**.
+
+**Pero tampoco es estable.** Aportó en las dos corridas nuestras en que se
+midió, y en la re-ejecución de la revisión docente —M3 con la caché vacía—
+m06 acertó **también sin imagen**. Contando las tres, la imagen aportó en m06
+en **2 de 3**. Esta página decía antes que aportaba de forma estable: era
+una conclusión sacada de dos corridas que coincidieron.
 
 **Donde no aporta: m01 y m04, que son las filas más importantes.** La
 rúbrica pide reportar el caso en que el componente no aportó, y aquí son dos
@@ -351,9 +369,10 @@ del solicitante"*), y la imagen sí aportaba. En la corrida oficial, sin
 imagen, responde tutela. No cambió nada del código: es el no-determinismo del
 extractor de hechos de M3, que ya estaba medido en M3: 0 de 5 casos dieron la
 misma extracción en 4 repeticiones. **Con una sola corrida no se puede afirmar si la imagen
-aporta en m01.** Lo honesto es decir que aporta de forma estable en un caso
-(m06), que no aporta en otro (m04), y que en el tercero depende de la
-corrida.
+aporta en m01.** Lo honesto es decir que no aporta en m04, y que en m01 y m06 depende de
+la corrida. Para saber cuánto, hay que repetirlo: `delta_repetido` corre
+cada caso 3 veces con imagen y 3 sin ella, con la caché vacía antes de cada
+llamada (sección 17).
 
 **Lo que este delta no dice:** con 3 casos no hay significancia posible. Es
 una lectura caso por caso, y se publica así.
@@ -438,6 +457,8 @@ anterior. M3 recibe "niega la autorización del procedimiento" sin saber cuál.
   lleva el checklist por imagen.
 - **Cero firmas, sellos, escudos o logos.** Firma la dependencia, no una
   persona.
+- **La lectura del VLM se muestra rotulada «no verificado»**, con un aviso
+  cuando el texto libre trae un plazo que `plazo_dias` no respalda (m10).
 - **El VLM describe, no diagnostica.** Extrae hechos legibles; la conclusión
   jurídica la saca el motor de reglas, con el artículo que la soporta.
 - **Donde el sesgo del modelo importa en este dominio.** Un VLM pequeño que
@@ -477,9 +498,9 @@ significar nada— ya no está: lo sobrescribió la corrida oficial.
 
 | criterio | cómo se cubre | lo que falta |
 |---|---|---|
-| **Componente visual implementado** — funcional e integrado al sistema, no un notebook aparte | corrida oficial de punta a punta en Colab con el M3 real (brazo 4, `m4/pipeline/enchufe_m3.py`), con pruebas | `ver()` y `sistema_multimodal` viven en celdas del notebook, no en un módulo importable |
+| **Componente visual implementado** — funcional e integrado al sistema, no un notebook aparte | corrida oficial de punta a punta en Colab con el M3 real (brazo 4, `m4/pipeline/enchufe_m3.py`), con pruebas — (desde la revisión: `m4/pipeline/multimodal.py`, que importan el notebook y la demo) |
 | **Justificación del patrón** — por qué input, output o tool, y qué se habría perdido | sección 2, con lo que se perdería con cada alternativa | — |
-| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3. Aporta en m06, no aporta en m04, y en m01 depende de la corrida | una sola corrida oficial: medir la estabilidad del delta pide repetirla |
+| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3. Aporta en m06, no aporta en m04, y en m01 depende de la corrida | las tasas del delta repetido (3 repeticiones con la caché vacía), de la corrida de demo |
 | **Casos de prueba** — del dominio, con casos límite donde el componente falla | 11 casos, 6 documentos, 1 adversarial; fallos documentados en la sección 12 | solo 3 casos `exacto`, y ninguno de hábeas corpus ni vía ordinaria |
 
 ---
@@ -488,21 +509,118 @@ significar nada— ya no está: lo sobrescribió la corrida oficial.
 
 **El notebook**, en Colab con GPU T4 y el secreto `GROQ_API_KEY` (con el
 acceso activado para ese notebook). Se abre directo desde GitHub:
-[M4_pipeline.ipynb en Colab](https://colab.research.google.com/github/TomasPosada0626/Amparo/blob/main/m4/pipeline/M4_pipeline.ipynb)
-→ **Entorno → Reiniciar y ejecutar todo**. Tarda unos 20 minutos.
+[M4_pipeline.ipynb en Colab](https://colab.research.google.com/github/TomasPosada0626/Amparo/blob/m4-demo/m4/pipeline/M4_pipeline.ipynb)
+→ **Entorno → Reiniciar y ejecutar todo**. Tarda unos 30 minutos.
 
-Clona `main`, instala lo necesario, carga Qwen2-VL-2B, enchufa el brazo 4 de
-M3 y corre el harness: deja `m4/scorecard_m4.csv`, `m4/trazas_m4.json`,
-`m4/delta_m4.json` y `m4/delta_imagen_m4.json`, y la última celda los
-descarga.
+Clona el **tag `m4-demo`** (no `main`, que cambia), carga Qwen2-VL-2B,
+enchufa el brazo 4 de M3 y escribe todo en `m4/corridas/<id>/`: el
+manifiesto `corrida_m4.json`, el scorecard, las trazas, los dos deltas (una
+pasada y el repetido) y el plan B de la demo. La última celda descarga un
+`.zip` con esa carpeta.
+
+**La demo**, mismas condiciones:
+[M4_demo.ipynb en Colab](https://colab.research.google.com/github/TomasPosada0626/Amparo/blob/m4-demo/m4/pipeline/M4_demo.ipynb).
+Deja un enlace público mientras la sesión esté abierta.
 
 **Sin GPU**, desde la raíz del repo:
 
 ```bash
-python -m pytest m4/tests                         # 166 pruebas
+python -m pytest m4/tests                         # 186 pruebas
 python m4/eval_set/generar_imagenes.py            # regenera los documentos
 ```
 
 **Equipo:** Santiago (pipeline y `ver()`), Lucas (documentos sintéticos, eval
 set y corrida del harness), Nico (harness, scorecard y tabla de delta), Tomás
 y Martín (enchufe del M3 real).
+
+---
+
+# 17 · La revisión docente y el Demo Day
+
+La revisión de M4 llegó en dos PRs: **#15**, el informe (`review/m4/README.md`)
+y un plan para el Demo Day (`review/m4/PLAN_DEMO.md`); y **#16**, código en
+borrador. Las dos se fusionaron **con su autoría**. La revisora reprodujo el
+trabajo de verdad: corrió las pruebas, recalculó el scorecard y los deltas
+desde las trazas (0 discrepancias), corrió `ver()` con nuestro modelo (9 de 11
+lecturas idénticas) y volvió a correr M3 en cuatro casos.
+
+## Las cuatro observaciones, y qué se hizo
+
+**H1 · El delta no medía latencia, y los 30.8 s no eran de m01.** Las dos cosas
+eran ciertas. Se corrigió la atribución (sección 9) y se publica la latencia
+sin el arranque en frío. Las trazas registran ahora `segundos_ver` aparte de
+`segundos`, que sigue siendo `ver()` + M3 porque las columnas del scorecard las
+fija el plan. Y el delta mide la latencia de las dos condiciones: lo propuso el
+PR #16 y lo extiende `delta_repetido`.
+
+**H2 · La lectura del VLM entraba a M3 como si fuera un hecho.** La respuesta
+ahora tiene un bloque **«Leído del documento por un modelo de visión · no
+verificado»**, con el aviso de `advertencias_lectura` (PR #16) cuando el texto
+libre trae un plazo que `plazo_dias` no respalda. Sobre las trazas oficiales
+marca **solo m10**. **El relato que recibe M3 no se tocó**: poner «no
+verificado» dentro de él cambiaría la entrada de M3, y con ella el sistema
+evaluado. La inversión de m04 no la detecta ningún aviso; en la demo se muestra
+la imagen junto a lo leído.
+
+**H3 · La corrida oficial no se podía atribuir con certeza.** Clonó `main`, que
+se mueve, y no registró commit, GPU ni reranker. Ahora el notebook clona el
+**tag `m4-demo`** y escribe `corrida_m4.json` desde la propia corrida: commit,
+tag, GPU, versiones, VLM, brazo, reranker, huella SHA-256 del eval set y hora.
+Para la corrida del 25 hay un manifiesto **reconstruido**
+(`m4/corrida_20261025.json`) que marca cada campo como registrado, inferido o
+desconocido. El commit se infiere por las horas: `982a022` se subió a las
+20:16, los resultados se descargaron a las 21:17 y el commit siguiente es de
+las 21:21. El reranker no se puede saber.
+
+**H4 · El aporte de la imagen en m06 varía entre corridas.** Ver la sección 10.
+`delta_repetido` corre cada caso `exacto` 3 veces con imagen y 3 sin ella,
+**vaciando la caché de M3 antes de cada llamada**. Ese vaciado no estaba en el
+PR #16, y sin él las repeticiones no miden nada: la segunda devolvería la
+respuesta guardada. Pedir más de una repetición sin vaciarla es un error, no
+un aviso. La lectura del VLM es la de las trazas de la misma corrida, porque
+`ver()` es voraz y determinista en una misma GPU. Lo que se repite es M3, que
+es lo que varía.
+
+## Las tres prioridades del Demo Day
+
+**P1 · El sistema completo en una llamada, con el fundamento a la vista.**
+`m4/pipeline/multimodal.py` tiene `LectorVisual` —el `ver()` evaluado, copiado
+literalmente; una prueba fija el prompt por su huella SHA-256— y `Amparo`, cuya
+respuesta trae tres bloques:
+
+- **la respuesta**: las cinco líneas;
+- **por qué**: la regla del art. 6 que cerró el caso, los hechos que la
+  activaron y las normas que consultó el agente, tomados de su traza;
+- **lo leído del documento**, rotulado como no verificado.
+
+`m4/pipeline/M4_demo.ipynb` es una interfaz Gradio sobre `Amparo`, con los tres
+casos del guion como ejemplos: en la demo se ve a una persona usando Amparo,
+no celdas de Colab. Como importa el mismo módulo, no puede divergir del código
+que se evaluó.
+
+**Dónde queda M1.** El modelo ajustado de M1 fue el mejor clasificador de M3 en
+el agregado. Para el producto con imagen se eligió el agente con reglas porque
+nunca inventa la norma y porque cabe junto al lector visual en una sola T4.
+
+**P2 · La confianza como característica.** m10 es el caso de seguridad: el lector
+visual ve un plazo que no está en el documento, Amparo lo marca como no
+verificado y M3 prefiere decir «no determinable» antes que inventar.
+
+**P3 · Tres cifras con su denominador, sobre una versión fija.**
+
+| | cifra | fuente |
+|---|---|---|
+| calidad frente a la base | acierta la vía en **81 de 120** casos, frente a **55 de 120** de la regla trivial | `results/m3_scorecard.csv`, brazo 4 |
+| seguridad | **0 normas inventadas en 120 respuestas** | ídem, `tasa_alucinacion` |
+| tiempo de respuesta con imagen | **mediana 8.7 s por caso** (8.4 s sin el arranque) | `m4/scorecard_m4.csv` |
+
+Del aporte de la imagen solo se dirá lo que sostengan las repeticiones. La
+versión fija es el tag `m4-demo`. El plan B es `plan_b_demo.md`: la salida en
+tres bloques de m01, m06 y m10, grabada en la corrida y rotulada como grabación.
+
+## Lo que queda pendiente de la corrida de demo
+
+Las tasas del delta repetido, su latencia por condición, el manifiesto con el
+reranker y el plan B grabado salen de una corrida del notebook en Colab. Cuando
+exista, esta sección y la sección 10 se actualizan con sus cifras.
+
