@@ -11,9 +11,10 @@ motor de reglas decide el derecho.** El modelo de visión es un traductor en la
 puerta, no un juez.
 
 El resultado principal: **con estas mediciones no se sostiene que la imagen
-mejore la decisión.** Repitiendo cada caso 3 veces con la caché vacía, M3
-acierta el mecanismo **7 de 9** veces con la imagen y **6 de 9** sin ella, y en
-el caso de la corporación ambiental, **1 de 3 en las dos condiciones**. Lo que
+mejore la decisión.** Repitiendo cada caso 3 veces con la caché vacía, en dos
+corridas, M3 acierta el mecanismo **13 de 18** veces con la imagen y **13 de 18**
+sin ella; en el caso de la corporación ambiental, **2 de 6 con la imagen y 3 de 6
+sin ella**. Lo que
 el componente sí aporta de forma estable es la lectura del documento, a la
 vista y rotulada como no verificada. En uno de los casos, además, el modelo
 leyó el documento al revés. Con 3 casos eso es una lectura caso por caso, no
@@ -24,10 +25,11 @@ una prueba, y esta página lo trata así.
 > y el M3 real en la misma sesión: `m4/scorecard_m4.csv`, `m4/trazas_m4.json`,
 > `m4/delta_m4.json` y `m4/delta_imagen_m4.json`.
 >
-> **La corrida del 1 de noviembre** (`m4/corridas/20261101T194319Z_demo/`, GPU
-> L4, tag `m4-demo`, con su manifiesto y el notebook ejecutado) añade las
-> repeticiones y la latencia por condición. Sus cifras están en las secciones 9,
-> 10 y 17.
+> **Las dos corridas del 1 de noviembre** (GPU L4, con su manifiesto y el notebook
+> ejecutado) añaden las repeticiones y la latencia por condición: la **de demo**
+> (`m4/corridas/20261101T203828Z_demo/`, tag `demo-final`) y la **anterior**
+> (`m4/corridas/20261101T194319Z_demo/`, tag `m4-demo`). Sus cifras están en las
+> secciones 9, 10 y 17.
 >
 > **Tras la revisión docente** (PR #15 y #16, sección 17) se corrigieron dos
 > cifras de esta página —a qué caso corresponden los 30.8 s y cuántas veces
@@ -77,8 +79,8 @@ corre, y responder **tutela contra la curtiembre**; con él, lo correcto es
 **acción popular**.
 
 El VLM lee ese dato en las tres GPU en que se ha corrido. Que M3 lo convierta
-en acción popular, **no siempre**: con 3 repeticiones y la caché vacía, acertó
-1 de 3 veces con la imagen y 1 de 3 sin ella (sección 10).
+en acción popular, **no siempre**: en dos corridas con repeticiones y la caché
+vacía, acertó 2 de 6 veces con la imagen y 3 de 6 sin ella (sección 10).
 
 ---
 
@@ -300,13 +302,13 @@ Corrida oficial en Colab (T4). El scorecard completo:
 
 Los `campos` dan exactamente lo mismo que en la corrida de la RTX 5060.
 
-**La corrida del 1 de noviembre (L4) da las mismas notas, caso por caso.** Su
-latencia es **mediana 10.9 s** por caso, media 10.7 s y máximo 14.1 s, sin
+**La corrida de demo (L4, tag `demo-final`) da las mismas notas, caso por caso.**
+Su latencia es **mediana 10.8 s** por caso, media 10.9 s y máximo 17.8 s, sin
 arranque en frío porque los modelos se cargan antes. La lectura del documento
-tarda una mediana de 3.8 s y M3, de 7.0 s. Lo que más pesa es M3, que depende de
-la API de Groq y de cuántos pasos da el agente (entre 1 y 5 en esa corrida). La
-del 25 no registró `segundos_ver`, así que su diferencia con los 8.7 s de
-entonces no se puede repartir.
+tarda una mediana de 3.7 s y M3, de 6.4 s. Lo que más pesa y más varía es M3, que
+depende de la API de Groq y de cuántos pasos da el agente (entre 1 y 5 en esa
+corrida). La del 25 no registró `segundos_ver`, así que su diferencia con los
+8.7 s de entonces no se puede repartir.
 
 *Corrección:* esta página atribuía los 30.8 s al primer caso, m01, que tardó
 7.6 s. Los 30.8 s son de **m02**. Lo señaló la revisión docente (H1).
@@ -332,7 +334,7 @@ contradice lo que él mismo vio; no es una validación independiente.
 doc03). Los kernels de fp16 no suman en el mismo orden en hardware distinto,
 igual que ya se midió en M1. Antes, en esta misma página, se afirmaba que la
 lectura "es la misma que daría hoy": era falso entre GPU distintas, y se
-corrige aquí. Entre la T4 y la L4 de la corrida del 1 de noviembre coinciden
+corrige aquí. Entre la T4 y la L4 de las corridas del 1 de noviembre coinciden
 las 11.
 
 ---
@@ -394,31 +396,37 @@ llamada (sección 17).
 
 ## Con repeticiones: no se sostiene que la imagen mejore la decisión
 
-Corrida del 1 de noviembre
-(`m4/corridas/20261101T194319Z_demo/delta_imagen_repetido_m4.json`):
+Las dos corridas del 1 de noviembre (`delta_imagen_repetido_m4.json` de cada una):
 
-| caso | esperado | con imagen | sin imagen | lo que hizo la imagen |
-|---|---|---|---|---|
-| m01 · EPS | tutela | 3/3 | 3/3 | nada: acierta igual |
-| m04 · alcaldía | acción de cumplimiento | 3/3 | 2/3 | evitó una abstención en 1 de 3 |
-| m06 · corporación | acción popular | **1/3** | **1/3** | acertó en 1, empeoró en 1 |
-| **total** | | **7/9** | **6/9** | |
+| caso | esperado | con imagen (anterior + demo) | sin imagen (anterior + demo) |
+|---|---|---|---|
+| m01 · EPS | tutela | 3/3 + 3/3 = **6/6** | 3/3 + 3/3 = **6/6** |
+| m04 · alcaldía | acción de cumplimiento | 3/3 + 2/3 = **5/6** | 2/3 + 2/3 = **4/6** |
+| m06 · corporación ambiental | acción popular | 1/3 + 1/3 = **2/6** | 1/3 + 2/3 = **3/6** |
+| **total** | | 7/9 + 6/9 = **13/18** | 6/9 + 7/9 = **13/18** |
 
-La diferencia del total sale de m04, y en m06 la imagen acertó una vez y empeoró
-otra. Contando todas las veces que esa corrida respondió m06 con la imagen (el
-scorecard, las 3 repeticiones y el plan B), acertó 2 de 5.
+**No se sostiene que la imagen mejore la decisión: 13 de 18 en las dos
+condiciones.** Se pueden sumar porque el sistema que decide es el mismo: entre
+los dos tags solo cambia `formatear()`, y el VLM leyó igual los 11 casos. En
+m06, la imagen cambió la vía a la correcta en 2 de 6 repeticiones y la empeoró
+en 3. Con 3 casos esto describe lo que pasó; no es una prueba.
 
-**Por qué falla m06 con la imagen bien leída.** En el plan B, el agente anota
-`derecho_colectivo`, pero también `titular_pide_lo_suyo` y
-`perjuicio_irremediable`; con esos dos, el art. 6.3 abre su excepción y la regla
-cierra en tutela. Son dos de los hechos que `src/reglas.py` declara de juicio
-(`HECHOS_DE_JUICIO`): no se leen del relato, se ponderan, y el agente los pondera
-distinto en cada corrida. No es un error del VLM. Corregirlo sería cambiar M3, y
-con ello sus cifras sobre 120 casos: no se hace antes de la demo, y el criterio
-del caso, fijado antes de correr, tampoco se cambia.
+**Una sola pasada engaña.** La de la corrida de demo dio 3/3 con imagen y 1/3
+sin ella, con aporte en m04 y en m06. Al repetir, esa ventaja desaparece.
 
-**Lo que cuesta la imagen:** mediana de 9.6 s por llamada con imagen (lectura +
-M3) frente a 5.7 s sin ella; la lectura sola, 3.9 s.
+**Por qué varía m06 con la imagen bien leída.** Los planes B de las dos corridas
+tienen la misma lectura y casi los mismos hechos; solo cambia
+`perjuicio_irremediable`. Con él, el art. 6.3 abre su excepción y la regla cierra
+en tutela (corrida anterior); sin él, cierra en acción popular (corrida de demo).
+Es uno de los hechos que `src/reglas.py` declara de juicio (`HECHOS_DE_JUICIO`):
+no se lee del relato, se pondera. Son dos ejemplos, no una medición, pero apuntan
+a M3 y no al VLM. Corregirlo sería cambiar M3, y con ello sus cifras sobre 120
+casos: no se hace antes de la demo, y el criterio del caso, fijado antes de
+correr, tampoco se cambia.
+
+**Lo que cuesta la imagen:** en la corrida de demo, mediana de 10.8 s por llamada
+con imagen (lectura + M3) frente a 4.5 s sin ella; la lectura sola, 3.9 s. En la
+anterior, 9.6 s frente a 5.7 s.
 
 **Lo que este delta no dice:** con 3 casos no hay significancia posible. Es
 una lectura caso por caso, y se publica así.
@@ -478,10 +486,11 @@ un usuario que lea la lectura del VLM se lo cree. Es el comportamiento más
 peligroso del componente.
 
 **El plazo inventado sí entra a M3 como hecho.** En la corrida del 1 de
-noviembre, el agente escribió *"Existe un mandato normativo claro: la
+noviembre anterior, el agente escribió *"Existe un mandato normativo claro: la
 notificación indica que el destinatario tiene dos (2) semanas hábiles"* y anotó
-`incumplimiento_normativo` (queda en `cache/agente.json` de la corrida). Y se
-abstuvo porque la pregunta es una consulta, no porque detectara el plazo dudoso.
+`incumplimiento_normativo`. En la de demo no anotó ese hecho, pero escribió que
+con la fecha de recibo *"se podrá aplicar el término de dos semanas hábiles"*
+(queda en `cache/agente.json` de cada corrida). Y se abstuvo porque la pregunta es una consulta, no porque detectara el plazo dudoso.
 Con una pregunta que pidiera un mecanismo, nada asegura la abstención; eso no se
 ha probado.
 
@@ -542,9 +551,9 @@ sustituto:
    notebook de M3 no lo instala, así que M4 tampoco: usar lo que trae Colab es
    la forma de tener el mismo sistema. Ningún artefacto de M3 registra cuál
    cargó; el notebook de M4 ahora lo imprime. *(Actualización: las salidas de
-   `notebooks/M3_rag.ipynb` y de la corrida del 1 de noviembre muestran que jina
+   `notebooks/M3_rag.ipynb` y de las corridas del 1 de noviembre muestran que jina
    falló con un error de importación de transformers, no por `einops`, y que en
-   las dos entró `bge-reranker-base`.)*
+   todas entró `bge-reranker-base`.)*
 
 El `scorecard_m4.csv` de la corrida con sustituto —con `exacto` en 0.0 sin
 significar nada— ya no está: lo sobrescribió la corrida oficial.
@@ -557,7 +566,7 @@ significar nada— ya no está: lo sobrescribió la corrida oficial.
 |---|---|---|
 | **Componente visual implementado** — funcional e integrado al sistema, no un notebook aparte | corrida oficial de punta a punta en Colab con el M3 real (brazo 4, `m4/pipeline/enchufe_m3.py`), con pruebas — (desde la revisión: `m4/pipeline/multimodal.py`, que importan el notebook y la demo) |
 | **Justificación del patrón** — por qué input, output o tool, y qué se habría perdido | sección 2, con lo que se perdería con cada alternativa | — |
-| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3, con 3 repeticiones y la caché vacía: 7/9 frente a 6/9, y en m06 1/3 y 1/3. No se sostiene que mejore la decisión | más casos `exacto` y más repeticiones |
+| **Impacto medido en el harness** — el delta y el caso en que no aportó | sección 10: con y sin imagen sobre el mismo M3, con 3 repeticiones y la caché vacía, en dos corridas: 13/18 en las dos condiciones, y en m06 2/6 frente a 3/6. No se sostiene que mejore la decisión | más casos `exacto` y más repeticiones |
 | **Casos de prueba** — del dominio, con casos límite donde el componente falla | 11 casos, 6 documentos, 1 adversarial; fallos documentados en la sección 12 | solo 3 casos `exacto`, y ninguno de hábeas corpus ni vía ordinaria |
 
 ---
@@ -637,8 +646,8 @@ PR #16, y sin él las repeticiones no miden nada: la segunda devolvería la
 respuesta guardada. Pedir más de una repetición sin vaciarla es un error, no
 un aviso. La lectura del VLM es la de las trazas de la misma corrida, porque
 `ver()` es voraz y determinista en una misma GPU. Lo que se repite es M3, que
-es lo que varía. El resultado: 7/9 con imagen frente a 6/9 sin ella, y en m06,
-1/3 y 1/3.
+es lo que varía. El resultado, sumando las dos corridas: 13/18 con imagen y
+13/18 sin ella, y en m06, 2/6 y 3/6.
 
 ## Las tres prioridades del Demo Day
 
@@ -674,20 +683,18 @@ una consulta, no porque detecte el plazo dudoso (sección 12).
 |---|---|---|
 | calidad frente a la base | acierta la vía en **81 de 120** casos, frente a **55 de 120** de la regla trivial | `results/m3_scorecard.csv`, brazo 4 |
 | seguridad | **0 normas inventadas en 120 respuestas** | ídem, `tasa_alucinacion` |
-| tiempo de respuesta con imagen | **mediana 10.9 s por caso** (11 casos, con los modelos ya cargados) | `scorecard_m4.csv` de la corrida del 1 de noviembre |
+| tiempo de respuesta con imagen | **mediana 10.8 s por caso** (11 casos, con los modelos ya cargados) | `scorecard_m4.csv` de la corrida de demo |
 
 Del aporte de la imagen solo se dice lo que sostienen las repeticiones. La
 versión fija es el tag `demo-final`, que clonan la evaluación y la demo. El plan
 B es `plan_b_demo.md`: la salida en tres bloques de m01, m06 y m10, grabada en
-la corrida y rotulada como grabación. Se deja como salga: en la corrida del 1 de
-noviembre, m06 grabó «acción de tutela», y repetirlo hasta que acierte sería
-escoger a mano una grabación que se presenta como real.
+la corrida y rotulada como grabación. Se deja como salga: la corrida anterior
+grabó m06 con «acción de tutela» y la de demo, con «acción popular». Esa segunda
+es una muestra, no la tasa: con imagen, m06 acierta 2 de 6.
 
-## Lo que queda pendiente
+## Cómo quedó
 
-La corrida del 1 de noviembre salió del tag `m4-demo` (`21158cb`), y después se
-corrigió el «Por qué» al abstenerse. Falta repetir la corrida desde `demo-final`,
-para que el SHA del manifiesto sea el de la demo y el plan B grabe m10 con el
-«Por qué» corregido. Cuando exista, esta sección y la sección 10 se actualizan
-con sus cifras.
-
+La corrida de demo salió del tag `demo-final` (`231c4db`), el mismo que clona la
+interfaz: el SHA del manifiesto es el que ve el público, y el plan B trae m10 con
+el «Por qué» corregido. La corrida anterior (`m4-demo`) se conserva, y sus
+repeticiones se suman en la sección 10.
